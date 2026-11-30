@@ -1,7 +1,7 @@
 """Convert source images into bead patterns and render their previews."""
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, TypedDict
 
@@ -161,19 +161,41 @@ def _build_pattern(
     )
 
 
+def _resolve_palette(config: ConvertConfig) -> BeadPalette:
+    palette = load_palette(config.palette_id) if config.mard_kit_size is None else load_mard_kit(config.mard_kit_size)
+    if config.include_codes is not None or config.exclude_codes:
+        return palette.subset(include_codes=config.include_codes, exclude_codes=config.exclude_codes)
+    return palette
+
+
+@dataclass
+class PreparedImage:
+    """Keep identical foreground work shared within one conversion search."""
+
+    rgba: NDArray[np.uint8]
+    _foregrounds: dict = field(default_factory=dict, init=False, repr=False)
+
+    def foreground(self, config: ConvertConfig) -> tuple[NDArray[np.uint8], NDArray[np.bool_]]:
+        key = config.bg_mode, config.bg_tolerance, config.bg_color
+        if key not in self._foregrounds:
+            self._foregrounds[key] = extract_foreground_mask(
+                self.rgba, mode=config.bg_mode, bg_tolerance=config.bg_tolerance, bg_color=config.bg_color
+            )
+        return self._foregrounds[key]
+
+
 def convert_image(source: ImageSource, config: ConvertConfig | None = None) -> BeadPattern:
     """Convert an image using content-aware sampling and perceptual color matching."""
-    if config is None:
-        config = ConvertConfig()
+    return convert_prepared_image(PreparedImage(load_image_rgba(source)), config or ConvertConfig())
+
+
+def convert_prepared_image(source: PreparedImage, config: ConvertConfig) -> BeadPattern:
     params = resolve_preset(config.image_type)
     params.update({name: value for name in params if (value := getattr(config, name)) is not None})
 
-    rgba = load_image_rgba(source)
-    source_h, source_w = rgba.shape[:2]
+    source_h, source_w = source.rgba.shape[:2]
     target_h, target_w = compute_target_size(source_h, source_w, config.target_width, config.target_height)
-    rgb, mask = extract_foreground_mask(
-        rgba, mode=config.bg_mode, bg_tolerance=config.bg_tolerance, bg_color=config.bg_color
-    )
+    rgb, mask = source.foreground(config)
     rgb = adjust_image_rgb(rgb, saturation=config.saturation, contrast=config.contrast, gamma=config.gamma)
     max_side = max(source_h, source_w)
     if max_side > 1024 and max(source_h / target_h, source_w / target_w) > 12:
@@ -199,12 +221,7 @@ def convert_image(source: ImageSource, config: ConvertConfig | None = None) -> B
         slic_strength=params["slic_strength"], edge_crispness=params["edge_crispness"] or 0.0,
         extra_saliency=face_saliency, landmark_boost=landmark_boost,
     )
-    palette = (
-        load_palette(config.palette_id)
-        if config.mard_kit_size is None else load_mard_kit(config.mard_kit_size)
-    )
-    if config.include_codes is not None or config.exclude_codes:
-        palette = palette.subset(include_codes=config.include_codes, exclude_codes=config.exclude_codes)
+    palette = _resolve_palette(config)
     mask = downscaled.mask
     indices, _, palette = quantize_to_palette(
         downscaled.rgb, mask, downscaled.saliency, palette, max_colors=config.max_colors,

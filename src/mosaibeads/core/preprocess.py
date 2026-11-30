@@ -1,6 +1,7 @@
 """Load source images, adjust their colors, and extract foreground masks."""
 
 from importlib.util import find_spec
+from os import environ
 from pathlib import Path
 from typing import Literal
 
@@ -57,9 +58,11 @@ def adjust_image_rgb(
 
 
 def has_neural_bg_remover() -> bool:
-    """Check whether the optional rembg module is present without importing it."""
+    """Check for rembg and its local default weights without importing it."""
     try:
-        return find_spec("rembg") is not None
+        default_dir = Path(environ.get("XDG_DATA_HOME", Path.home())) / ".u2net"
+        model_dir = Path(environ.get("U2NET_HOME", default_dir))
+        return (model_dir / "u2net.onnx").is_file() and find_spec("rembg") is not None
     except (ImportError, ValueError):
         return False
 

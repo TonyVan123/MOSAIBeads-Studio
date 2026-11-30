@@ -30,3 +30,7 @@ def get_frontend_dist_dir() -> Path:
 
 def get_samples_dir() -> Path:
     return get_project_root() / "assets" / "samples"
+
+
+def get_parser_samples_dir() -> Path:
+    return get_project_root() / "assets" / "parser"

@@ -12,24 +12,34 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageDraw, ImageFont
+from pydantic import TypeAdapter
 from starlette.exceptions import HTTPException
 from starlette.types import Scope
 
+from ..ai.tuner import Candidate, tune_image
+from ..ai.vision_scorer import VisionEngine, create_vision_scorer
 from ..core import BeadPattern, convert_image, evaluate_pattern
+from ..core.metrics import PatternMetrics
 from ..core.preprocess import has_neural_bg_remover
 from ..palettes import BeadColor, BeadPalette, _PALETTE_IDS, list_mard_kits, load_mard_kit, load_palette
-from ..paths import get_frontend_dist_dir, get_models_dir, get_samples_dir
-from .schemas import PreviewRequest, parse_convert_config
+from ..parser.grid_parser import GridMode, detect_grid, parse_grid
+from ..paths import get_frontend_dist_dir, get_models_dir, get_parser_samples_dir, get_samples_dir
+from .schemas import GridOptions, PreviewRequest, parse_convert_config
 
 
 _SAMPLE_TYPES = {"portrait", "pet", "anime", "landscape", "logo"}
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
+_GRID_SAMPLES = {
+    "flat_fox.png": ("像素狐狸", "flat"),
+    "beads_koi.png": ("拼豆锦鲤", "beads"),
+}
+_LOCKS = TypeAdapter(list[str])
 
 
-def _sample_file(filename: str) -> Path:
+def _sample_file(filename: str, *, parser: bool = False) -> Path:
     if not filename or filename in (".", "..") or any(c in filename for c in "/\\:\0"):
         raise HTTPException(400, "Invalid sample filename")
-    root = get_samples_dir().resolve()
+    root = (get_parser_samples_dir() if parser else get_samples_dir()).resolve()
     try:
         path = (root / filename).resolve()
         if path.is_relative_to(root) and path.suffix.lower() in _IMAGE_SUFFIXES and path.is_file():
@@ -37,6 +47,19 @@ def _sample_file(filename: str) -> Path:
     except (OSError, RuntimeError, ValueError):
         pass
     raise HTTPException(404, "Sample image not found")
+
+
+def _image_input(file: UploadFile | None, sample_name: str | None, *, parser: bool = False):
+    if file is not None:
+        return file.file
+    if not sample_name:
+        raise HTTPException(400, "Provide an image file or sample_name")
+    if parser and sample_name not in _GRID_SAMPLES:
+        raise HTTPException(400, "Unknown grid sample")
+    try:
+        return _sample_file(sample_name, parser=parser or sample_name in _GRID_SAMPLES)
+    except HTTPException as exc:
+        raise HTTPException(400, exc.detail) from exc
 
 
 def _palette_summary(palette: BeadPalette) -> dict:
@@ -61,6 +84,33 @@ def _used_colors(pattern: BeadPattern, total_beads: int) -> list[dict]:
         }
         for code, count in sorted(pattern.counts.items(), key=lambda item: (-item[1], item[0]))
     ]
+
+
+def _pattern_payload(pattern: BeadPattern, metrics: PatternMetrics) -> dict:
+    total_beads = pattern.total_beads()
+    return {
+        "width": pattern.width,
+        "height": pattern.height,
+        "palette_id": pattern.palette_id,
+        "palette_brand": pattern.palette.brand,
+        "palette_product": pattern.palette.product,
+        "grid_codes": pattern.grid_codes,
+        "counts": pattern.counts,
+        "total_beads": total_beads,
+        "used_color_count": pattern.used_color_count(),
+        "used_colors": _used_colors(pattern, total_beads),
+        "metrics": asdict(metrics),
+        "metadata": jsonable_encoder({"detected_faces": 0, **pattern.metadata}),
+    }
+
+
+def _candidate_payload(candidate: Candidate) -> dict:
+    return {
+        "config": asdict(candidate.pattern.config),
+        "pattern": _pattern_payload(candidate.pattern, candidate.metrics),
+        "craft_score": candidate.craft_score,
+        "balance_score": candidate.balance_score,
+    }
 
 
 def _render_png(preview: PreviewRequest, palette: BeadPalette) -> bytes:
@@ -202,40 +252,89 @@ def create_app() -> FastAPI:
         file: UploadFile | None = File(None),
         sample_name: str | None = Form(None),
         config_json: str | None = Form(None),
+        vision_engine: VisionEngine = Form("math"),
     ) -> dict:
-        if file is not None:
-            image_input = file.file
-        else:
-            if not sample_name:
-                raise HTTPException(400, "Provide an image file or sample_name")
-            try:
-                image_input = _sample_file(sample_name)
-            except HTTPException as exc:
-                raise HTTPException(400, exc.detail) from exc
-
         try:
             config = parse_convert_config(config_json)
-            with Image.open(image_input) as source:
+            with Image.open(_image_input(file, sample_name)) as source:
                 pattern = convert_image(source, config)
-                metrics = evaluate_pattern(source, pattern)
+                scorer = create_vision_scorer(vision_engine)
+                metrics = evaluate_pattern(source, pattern, ai_scorer=scorer if scorer.enabled else None)
+                if metrics.ai_score is not None and not scorer.enabled:
+                    metrics = evaluate_pattern(source, pattern)
         except (ValueError, OSError, Image.DecompressionBombError) as exc:
             raise HTTPException(400, str(exc)) from exc
 
-        total_beads = pattern.total_beads()
+        pattern.metadata["scoring"] = asdict(scorer.status)
+        return _pattern_payload(pattern, metrics)
+
+    @app.post("/api/tune")
+    def tune(
+        file: UploadFile | None = File(None),
+        sample_name: str | None = Form(None),
+        config_json: str | None = Form(None),
+        locked_fields: str = Form("[]"),
+        vision_engine: VisionEngine = Form("math"),
+    ) -> dict:
+        try:
+            config = parse_convert_config(config_json)
+            locks = _LOCKS.validate_json(locked_fields, strict=True)
+            with Image.open(_image_input(file, sample_name)) as source:
+                scorer = create_vision_scorer(vision_engine)
+                result = tune_image(source, config, locked_fields=locks, scorer=scorer)
+        except (ValueError, OSError, Image.DecompressionBombError) as exc:
+            raise HTTPException(400, str(exc)) from exc
         return {
-            "width": pattern.width,
-            "height": pattern.height,
-            "palette_id": pattern.palette_id,
-            "palette_brand": pattern.palette.brand,
-            "palette_product": pattern.palette.product,
-            "grid_codes": pattern.grid_codes,
-            "counts": pattern.counts,
-            "total_beads": total_beads,
-            "used_color_count": pattern.used_color_count(),
-            "used_colors": _used_colors(pattern, total_beads),
-            "metrics": asdict(metrics),
-            "metadata": jsonable_encoder({"detected_faces": 0, **pattern.metadata}),
+            "baseline": _candidate_payload(result.baseline),
+            "recommendations": {name: _candidate_payload(candidate) for name, candidate in result.recommendations.items()},
+            "coarse_count": result.coarse_count,
+            "final_count": result.final_count,
+            "frontier_size": result.frontier_size,
+            "scoring": asdict(scorer.status),
         }
+
+    @app.get("/api/grid/samples")
+    def grid_samples() -> list[dict]:
+        root = get_parser_samples_dir()
+        return [
+            {"filename": filename, "label": label, "parser_mode": mode, "recommended_type": "auto"}
+            for filename, (label, mode) in _GRID_SAMPLES.items() if (root / filename).is_file()
+        ]
+
+    @app.get("/api/grid/samples/{filename}", response_class=FileResponse)
+    def grid_sample_image(filename: str) -> FileResponse:
+        if filename not in _GRID_SAMPLES:
+            raise HTTPException(404, "Unknown grid sample")
+        return FileResponse(_sample_file(filename, parser=True))
+
+    @app.post("/api/grid/detect")
+    def grid_detect(
+        mode: GridMode = Form(...),
+        file: UploadFile | None = File(None),
+        sample_name: str | None = Form(None),
+    ) -> dict:
+        try:
+            with Image.open(_image_input(file, sample_name, parser=True)) as source:
+                return asdict(detect_grid(source, mode))
+        except (ValueError, OSError, Image.DecompressionBombError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.post("/api/grid/parse")
+    def grid_parse(
+        mode: GridMode = Form(...),
+        grid_json: str = Form(...),
+        config_json: str | None = Form(None),
+        file: UploadFile | None = File(None),
+        sample_name: str | None = Form(None),
+    ) -> dict:
+        try:
+            config = parse_convert_config(config_json)
+            geometry = GridOptions.model_validate_json(grid_json).geometry()
+            with Image.open(_image_input(file, sample_name, parser=True)) as source:
+                result = parse_grid(source, mode, geometry, config)
+            return _pattern_payload(result.pattern, evaluate_pattern(result.reference, result.pattern))
+        except (ValueError, OSError, Image.DecompressionBombError) as exc:
+            raise HTTPException(400, str(exc)) from exc
 
     @app.post(
         "/api/preview/png",

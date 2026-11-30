@@ -79,17 +79,37 @@ def _gmsd(reference: NDArray[np.uint8], preview: NDArray[np.uint8]) -> float:
     return float(similarity.std())
 
 
-def _color_errors(source_rgb: NDArray[np.uint8], pattern: BeadPattern) -> tuple[float, float]:
-    mask = pattern.mask
-    if not mask.any():
-        return 0.0, 0.0
-    source_grid = downscale_box_average(source_rgb, pattern.height, pattern.width)
-    delta_e = ciede2000(srgb_to_lab(source_grid[mask]), srgb_to_lab(pattern.grid_rgb[mask]), pairwise=False)
-    mean = float(delta_e.mean())
-    saliency = downscale_box_average(compute_saliency_map(source_rgb), pattern.height, pattern.width)
-    weights = saliency[mask].astype(np.float64)
-    salient = float(np.average(delta_e, weights=weights)) if weights.any() else mean
-    return mean, salient
+class PatternReference:
+    """Share source-side metric work across patterns with the same background."""
+
+    def __init__(self, source: ImageSource, bg_color: tuple[int, int, int]):
+        self.source, _ = extract_foreground_mask(load_image_rgba(source), bg_color=bg_color)
+        source_height, source_width = self.source.shape[:2]
+        scale = _COMPARISON_MAX_SIDE / max(source_height, source_width)
+        height = max(1, round(source_height * scale))
+        width = max(1, round(source_width * scale))
+        self.rgb = downscale_box_average(self.source, height, width)
+        self.gray = cv2.cvtColor(self.rgb, cv2.COLOR_RGB2GRAY)
+        self._saliency = None
+        self._samples: dict[tuple[int, int], tuple[NDArray, NDArray]] = {}
+
+    def color_errors(self, pattern: BeadPattern) -> tuple[float, float]:
+        mask = pattern.mask
+        if not mask.any():
+            return 0.0, 0.0
+        size = pattern.height, pattern.width
+        if size not in self._samples:
+            if self._saliency is None:
+                self._saliency = compute_saliency_map(self.source)
+            colors = srgb_to_lab(downscale_box_average(self.source, *size))
+            saliency = downscale_box_average(self._saliency, *size)
+            self._samples[size] = colors, saliency
+        colors, saliency = self._samples[size]
+        delta_e = ciede2000(colors[mask], srgb_to_lab(pattern.grid_rgb[mask]), pairwise=False)
+        mean = float(delta_e.mean())
+        weights = saliency[mask].astype(np.float64)
+        salient = float(np.average(delta_e, weights=weights)) if weights.any() else mean
+        return mean, salient
 
 
 def evaluate_pattern(
@@ -105,19 +125,23 @@ def evaluate_pattern(
     receives the two aligned uint8 RGB canvases, reference first. Its finite
     score is clipped to 0–100 and contributes 20% of the fidelity score.
     """
-    source_rgb, _ = extract_foreground_mask(load_image_rgba(source), bg_color=pattern.config.bg_color)
-    source_height, source_width = source_rgb.shape[:2]
-    scale = _COMPARISON_MAX_SIDE / max(source_height, source_width)
-    height = max(1, round(source_height * scale))
-    width = max(1, round(source_width * scale))
-    reference = downscale_box_average(source_rgb, height, width)
+    reference = PatternReference(source, pattern.config.bg_color)
+    return evaluate_against_reference(reference, pattern, ai_scorer=ai_scorer)
+
+
+def evaluate_against_reference(
+    reference: PatternReference,
+    pattern: BeadPattern,
+    *,
+    ai_scorer: Callable[[NDArray[np.uint8], NDArray[np.uint8]], float] | None = None,
+) -> PatternMetrics:
+    height, width = reference.gray.shape
     preview = downscale_nearest(pattern.grid_rgb, height, width)
-    ssim = _ssim(reference, preview)
-    gray_reference = cv2.cvtColor(reference, cv2.COLOR_RGB2GRAY)
+    ssim = _ssim(reference.rgb, preview)
     gray_preview = cv2.cvtColor(preview, cv2.COLOR_RGB2GRAY)
-    edge_similarity = _edge_similarity(gray_reference, gray_preview)
-    gmsd = _gmsd(gray_reference, gray_preview)
-    mean_delta_e, salient_delta_e = _color_errors(source_rgb, pattern)
+    edge_similarity = _edge_similarity(reference.gray, gray_preview)
+    gmsd = _gmsd(reference.gray, gray_preview)
+    mean_delta_e, salient_delta_e = reference.color_errors(pattern)
 
     total_beads = pattern.total_beads()
     color_count = pattern.used_color_count()
@@ -138,7 +162,7 @@ def evaluate_pattern(
     craftability = 100 * (0.50 * (1 - orphan_ratio) + 0.35 * (1 - fragmentation) + 0.15 * palette_score)
     ai_score = None
     if ai_scorer is not None:
-        ai_score = float(ai_scorer(reference, preview))
+        ai_score = float(ai_scorer(reference.rgb, preview))
         if not isfinite(ai_score):
             raise ValueError("AI scorer must return a finite score")
         ai_score = float(np.clip(ai_score, 0, 100))

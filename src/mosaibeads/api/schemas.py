@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt, TypeAdapter, mod
 from pydantic.dataclasses import dataclass
 
 from ..core import ConvertConfig
+from ..parser.grid_parser import MAX_GRID_CELLS, GridGeometry
 
 
 Channel = Annotated[int, Field(ge=0, le=255)]
@@ -26,6 +27,20 @@ def parse_convert_config(config_json: str | None) -> ConvertConfig:
     if config_json is None:
         return ConvertConfig()
     return _CONFIG_ADAPTER.validate_json(config_json)
+
+
+class GridOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+    cols: int = Field(ge=1, le=MAX_GRID_CELLS)
+    rows: int = Field(ge=1, le=MAX_GRID_CELLS)
+    offset_x: float
+    offset_y: float
+    pitch_x: float = Field(ge=1)
+    pitch_y: float = Field(ge=1)
+
+    def geometry(self) -> GridGeometry:
+        return GridGeometry(**self.model_dump())
 
 
 class PreviewRequest(BaseModel):

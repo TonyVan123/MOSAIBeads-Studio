@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ai = ["torch", "torchvision"]
+ai = ["torch", "torchvision", "lpips", "open-clip-torch", "transformers"]
 build = ["pyinstaller"]
 
 [project.scripts]
