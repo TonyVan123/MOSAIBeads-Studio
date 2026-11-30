@@ -471,11 +471,16 @@ svg { flex: none; }
 .tune-parameter-details dl div { display: flex; gap: 6px; justify-content: space-between; padding: 2px 4px; border-bottom: 1px solid var(--line); }
 .tune-parameter-details dd { margin: 0; color: var(--accent); overflow-wrap: anywhere; }
 
-.grid-workspace { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; min-height: 0; }
+.grid-workspace { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .grid-image .workbench-heading { justify-content: space-between; }
 .grid-image > .stage3-status { padding: 8px 14px; }
-.grid-preview-stage { display: grid; place-items: center; flex: 1; padding: 12px; min-height: 0; min-width: 0; overflow: hidden; background: var(--inset); color: var(--muted); }
-.grid-preview-stage > canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 3px; }
+.grid-preview-stage { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--inset); color: var(--muted); }
+.grid-preview-stage > p { margin: auto; padding: 12px; text-align: center; }
+.grid-preview-viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.grid-preview-viewport canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.grid-preview-controls { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 4px 8px; border-top: 1px solid var(--line); font-size: 11px; }
+.grid-preview-controls [role="group"] { display: flex; align-items: center; gap: 4px; }
+.grid-preview-controls .icon-button { width: 26px; min-height: 26px; }
 .grid-adjust input[type="number"] { width: 100%; padding: 5px 8px; min-height: 30px; }
 
 .spin { animation: spin .9s linear infinite; }

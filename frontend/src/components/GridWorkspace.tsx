@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Crosshair, Grid2X2, ImagePlus, LoaderCircle, ScanLine } from 'lucide-react'
 import { detectGrid, getGridSamples, parseGrid } from '../api'
 import { useOriginalImage } from '../useOriginalImage'
+import GridPreview from './GridPreview'
 import type { ConvertConfig, GridDetection, GridGeometry, GridMode, ImageSource, PaletteList, PatternData, Sample } from '../types'
 
 interface Props {
@@ -38,49 +39,6 @@ function seedGeometry(width: number, height: number): GridGeometry {
     pitch_x: Math.round(width / cols * 1000) / 1000,
     pitch_y: Math.round(height / rows * 1000) / 1000,
   }
-}
-
-function GridOverlay({ image, grid }: { image: HTMLImageElement; grid: GridGeometry | null }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight))
-  const width = Math.max(1, Math.round(image.naturalWidth * scale))
-  const height = Math.max(1, Math.round(image.naturalHeight * scale))
-
-  useEffect(() => {
-    const context = canvas.current?.getContext('2d')
-    if (!context) return
-    context.clearRect(0, 0, width, height)
-    context.drawImage(image, 0, 0, width, height)
-    if (!validGeometry(grid)) return
-    const sx = width / image.naturalWidth
-    const sy = height / image.naturalHeight
-    const x0 = grid.offset_x * sx
-    const y0 = grid.offset_y * sy
-    const x1 = x0 + grid.pitch_x * sx * grid.cols
-    const y1 = y0 + grid.pitch_y * sy * grid.rows
-    context.beginPath()
-    for (let col = 0; col <= grid.cols; col++) {
-      const x = x0 + col * grid.pitch_x * sx
-      context.moveTo(x, y0)
-      context.lineTo(x, y1)
-    }
-    for (let row = 0; row <= grid.rows; row++) {
-      const y = y0 + row * grid.pitch_y * sy
-      context.moveTo(x0, y)
-      context.lineTo(x1, y)
-    }
-    context.strokeStyle = 'rgba(19, 25, 39, .55)'
-    context.lineWidth = Math.max(1, width / 625)
-    context.stroke()
-    context.strokeStyle = 'rgba(123, 255, 206, .76)'
-    context.lineWidth *= 0.48
-    context.stroke()
-    context.strokeStyle = '#26d99b'
-    context.lineWidth = Math.max(2, width / 330)
-    context.strokeRect(x0, y0, x1 - x0, y1 - y0)
-  }, [image, grid, width, height])
-
-  return <canvas ref={canvas} role="img" aria-label="原图与解析网格叠层" width={width} height={height} />
 }
 
 export default function GridWorkspace({ catalog, config, onImport }: Props) {
@@ -212,7 +170,7 @@ export default function GridWorkspace({ catalog, config, onImport }: Props) {
       {problem && <p role="alert" className="notice">{problem}</p>}
       {busy === 'detect' && <p role="status" className="stage3-status"><LoaderCircle size={15} className="spin" /> 正在估测网格…</p>}
       <div className="grid-preview-stage">
-        {image ? <GridOverlay image={image} grid={showGrid ? manual : null} />
+        {image ? <GridPreview key={image.src} image={image} grid={showGrid && validGeometry(manual) ? manual : null} />
           : <p>{unavailable ? '浏览器无法预览此图像格式' : source ? '正在加载原图…' : '从左侧上传图片或选择样图。'}</p>}
       </div>
     </section>
