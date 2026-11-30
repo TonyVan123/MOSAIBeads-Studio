@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt, TypeAdapter, mod
 from pydantic.dataclasses import dataclass
 
 from ..core import ConvertConfig
+from ..io.exporters import MajorInterval, PrintLayout
+from ..io.grid import MAX_PATTERN_SIDE
 from ..parser.grid_parser import MAX_GRID_CELLS, GridGeometry
 
 
@@ -59,4 +61,23 @@ class PreviewRequest(BaseModel):
             len(row) != self.width for row in self.grid_codes
         ):
             raise ValueError("grid_codes must match the specified width and height")
+        return self
+
+
+class ExportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    width: int = Field(ge=1, le=MAX_PATTERN_SIDE)
+    height: int = Field(ge=1, le=MAX_PATTERN_SIDE)
+    palette_id: str
+    grid_codes: list[list[str | None]]
+    cell_size: int = Field(default=36, ge=24, le=64)
+    major_every: MajorInterval = 10
+    board_guides: bool = True
+    pdf_layout: PrintLayout = "a4"
+
+    @model_validator(mode="after")
+    def check_grid_dimensions(self) -> "ExportRequest":
+        if len(self.grid_codes) != self.height or any(len(row) != self.width for row in self.grid_codes):
+            raise ValueError("图纸行列数与色号矩阵不一致。")
         return self

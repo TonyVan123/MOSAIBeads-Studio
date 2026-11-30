@@ -3,6 +3,7 @@
 from dataclasses import asdict
 from io import BytesIO
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
@@ -21,10 +22,13 @@ from ..ai.vision_scorer import VisionEngine, create_vision_scorer
 from ..core import BeadPattern, convert_image, evaluate_pattern
 from ..core.metrics import PatternMetrics
 from ..core.preprocess import has_neural_bg_remover
+from ..io.excel import export_excel, import_excel
+from ..io.exporters import export_inventory_csv, export_pattern_pdf, export_pattern_png
+from ..io.grid import pattern_from_codes
 from ..palettes import BeadColor, BeadPalette, _PALETTE_IDS, list_mard_kits, load_mard_kit, load_palette
 from ..parser.grid_parser import GridMode, detect_grid, parse_grid
 from ..paths import get_frontend_dist_dir, get_models_dir, get_parser_samples_dir, get_samples_dir
-from .schemas import GridOptions, PreviewRequest, parse_convert_config
+from .schemas import ExportRequest, GridOptions, PreviewRequest, parse_convert_config
 
 
 _SAMPLE_TYPES = {"portrait", "pet", "anime", "landscape", "logo"}
@@ -86,7 +90,7 @@ def _used_colors(pattern: BeadPattern, total_beads: int) -> list[dict]:
     ]
 
 
-def _pattern_payload(pattern: BeadPattern, metrics: PatternMetrics) -> dict:
+def _pattern_payload(pattern: BeadPattern, metrics: PatternMetrics | None) -> dict:
     total_beads = pattern.total_beads()
     return {
         "width": pattern.width,
@@ -99,7 +103,7 @@ def _pattern_payload(pattern: BeadPattern, metrics: PatternMetrics) -> dict:
         "total_beads": total_beads,
         "used_color_count": pattern.used_color_count(),
         "used_colors": _used_colors(pattern, total_beads),
-        "metrics": asdict(metrics),
+        "metrics": asdict(metrics) if metrics is not None else None,
         "metadata": jsonable_encoder({"detected_faces": 0, **pattern.metadata}),
     }
 
@@ -347,6 +351,37 @@ def create_app() -> FastAPI:
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         return Response(content=_render_png(preview, palette), media_type="image/png")
+
+    @app.post("/api/export/{kind}", response_class=Response)
+    def export_file(kind: Literal["png", "pdf", "csv", "xlsx"], options: ExportRequest) -> Response:
+        try:
+            pattern = pattern_from_codes(options.grid_codes, options.palette_id)
+            if kind == "png":
+                body = export_pattern_png(pattern, cell_size=options.cell_size,
+                                          major_every=options.major_every, board_guides=options.board_guides)
+                media_type = "image/png"
+            elif kind == "pdf":
+                body = export_pattern_pdf(pattern, layout=options.pdf_layout,
+                                          major_every=options.major_every, board_guides=options.board_guides)
+                media_type = "application/pdf"
+            elif kind == "csv":
+                body, media_type = export_inventory_csv(pattern), "text/csv; charset=utf-8"
+            else:
+                body = export_excel(pattern)
+                media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        suffix = "-boards" if kind == "pdf" and options.pdf_layout == "boards" else ""
+        name = f"mosaibeads-{pattern.width}x{pattern.height}{suffix}.{kind}"
+        return Response(content=body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.post("/api/import/xlsx")
+    def import_workbook(file: UploadFile = File(...), fallback_palette_id: str | None = Form(None)) -> dict:
+        try:
+            pattern = import_excel(file.file, fallback_palette_id)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return _pattern_payload(pattern, None)
 
     frontend = get_frontend_dist_dir()
     if frontend.is_dir() and (frontend / "index.html").is_file():
