@@ -5,6 +5,9 @@ export type EditorTool = 'brush' | 'eraser' | 'eyedropper' | 'fill' | 'replace' 
 export type ImageType = 'auto' | 'portrait' | 'pet' | 'anime' | 'landscape' | 'logo'
 export type BackgroundMode = 'keep' | 'floodfill' | 'remove_bg'
 export type Dithering = 'none' | 'bayer' | 'floyd_steinberg'
+export type GridMode = 'flat' | 'beads'
+export type VisionEngine = 'math' | 'auto' | 'lpips' | 'dinov2' | 'openclip'
+export type Recommendation = 'fidelity' | 'balanced' | 'craftability'
 
 export interface Cell { col: number; row: number }
 
@@ -48,6 +51,7 @@ export interface Sample {
   filename: string
   label: string
   recommended_type: ImageType
+  parser_mode?: GridMode
 }
 
 export type ImageSource = { file: File } | { sample: Sample }
@@ -111,6 +115,45 @@ export interface PatternData extends PatternStats {
   grid_codes: BeadGrid
   metrics: PatternMetrics
   metadata: Record<string, unknown>
+}
+
+export interface VisionStatus {
+  requested: VisionEngine
+  engine: Exclude<VisionEngine, 'auto'>
+  device: 'cpu' | 'cuda'
+  reason: string | null
+}
+
+export interface TuningCandidate {
+  config: ConvertConfig
+  pattern: PatternData
+  craft_score: number
+  balance_score: number
+}
+
+export interface TuningResult {
+  baseline: TuningCandidate
+  recommendations: Record<Recommendation, TuningCandidate>
+  coarse_count: number
+  final_count: number
+  frontier_size: number
+  scoring: VisionStatus
+}
+
+export interface GridGeometry {
+  cols: number
+  rows: number
+  offset_x: number
+  offset_y: number
+  pitch_x: number
+  pitch_y: number
+}
+
+export interface GridDetection {
+  grid: GridGeometry
+  confidence: number
+  source_width: number
+  source_height: number
 }
 
 export interface PreviewRequest {

@@ -29,6 +29,29 @@ The model is distributed under the [upstream MIT license](https://github.com/ope
 | `anime_wikipetan.png` | Wikipe-tan face, character artwork by Kasuga, via Wikimedia Commons. [Commons artwork collection](https://commons.wikimedia.org/wiki/Category:Wikipe-tan) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `logo_tux.png` | Tux by Larry Ewing (lewing@isc.tamu.edu) and The GIMP, via Wikimedia Commons. [Commons source](https://commons.wikimedia.org/wiki/File:Tux.png) | Attribution. Credit Larry Ewing and The GIMP when using or modifying the image. |
 
+The two grid parser fixtures in `assets/parser/` were generated for MOSAIBeads
+with the built-in Codex image generation tool. They use original prompts and no
+reference images. The prompt text and measured grid geometry are recorded in
+[the Stage 3 benchmark](benchmarks/STAGE3.md).
+
+## Optional vision scoring
+
+- SqueezeNet-LPIPS uses Zhang et al.'s LPIPS implementation and bundled LPIPS
+  calibration weights under its [BSD 2-Clause license](https://github.com/richzhang/PerceptualSimilarity/blob/master/LICENSE).
+  The backbone checkpoint is the
+  [TorchVision SqueezeNet 1.1 ImageNet weight](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.squeezenet1_1.html).
+- DINOv2-small by Oquab et al. uses the
+  [Apache 2.0 model release](https://huggingface.co/facebook/dinov2-small)
+  and is loaded through Hugging Face Transformers.
+- OpenCLIP is provided by the
+  [MIT-licensed OpenCLIP project](https://github.com/mlfoundations/open_clip/blob/main/LICENSE).
+  Compatible examples are the
+  [LAION ViT-B/32 checkpoint](https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K)
+  and the [MIT-licensed OpenAI CLIP ViT-B/32 checkpoint](https://github.com/openai/CLIP).
+
+The optional model checkpoints are obtained separately and are not distributed
+with this repository.
+
 ## Academic references
 
 - Sharma, G., Wu, W., and Dalal, E. N. (2005). The CIEDE2000 color-difference

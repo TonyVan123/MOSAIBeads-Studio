@@ -18,6 +18,8 @@ interface Props {
   source: ImageSource | null
   busy: boolean
   pendingSettings: boolean
+  generateLabel?: string
+  busyLabel?: string
   onConfig: (change: Partial<ConvertConfig>) => void
   onFile: (file: File) => void
   onSample: (sample: Sample) => void
@@ -33,7 +35,10 @@ function Range({ label, value, min, max, step = 1, onChange }: {
   </label>
 }
 
-export default function ControlSidebar({ config, catalog, samples, source, busy, pendingSettings, onConfig, onFile, onSample, onGenerate }: Props) {
+export default function ControlSidebar({
+  config, catalog, samples, source, busy, pendingSettings, generateLabel = '重新生成图纸',
+  busyLabel = '正在生成图纸…', onConfig, onFile, onSample, onGenerate,
+}: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [widthDraft, setWidthDraft] = useState<string | null>(null)
@@ -155,7 +160,7 @@ export default function ControlSidebar({ config, catalog, samples, source, busy,
       {pendingSettings && !busy && <small>参数已更改，重新生成后应用</small>}
       <button className="button primary generate-button" type="button" disabled={!source || busy} onClick={onGenerate}>
         {busy ? <LoaderCircle size={17} className="spin" /> : <RotateCcw size={16} />}
-        {busy ? '正在生成图纸…' : '重新生成图纸'}
+        {busy ? busyLabel : generateLabel}
       </button>
     </div>
   </aside>

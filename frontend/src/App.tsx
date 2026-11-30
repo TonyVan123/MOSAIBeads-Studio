@@ -1,13 +1,17 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Download, Eraser, Grid2X2, Hand, Image, Layers, LoaderCircle, MousePointer2, PaintBucket, Pencil, Pipette, Redo2, Repeat2, ScanLine, Undo2, X } from 'lucide-react'
-import { convertImage, exportPreview, getHealth, getPalette, getPalettes, getSampleImage, getSamples } from './api'
+import { Download, Eraser, FlaskConical, Grid2X2, Hand, Image, Layers, LoaderCircle, MousePointer2, PaintBucket, Pencil, Pipette, Redo2, Repeat2, ScanLine, Undo2, X } from 'lucide-react'
+import { convertImage, exportPreview, getHealth, getPalette, getPalettes, getSamples, tuneImage } from './api'
 import BeadCanvas, { EmptyCanvas } from './components/BeadCanvas'
 import type { CanvasOptions } from './components/BeadCanvas'
 import ControlSidebar from './components/ControlSidebar'
+import GridWorkspace from './components/GridWorkspace'
 import PaletteSidebar from './components/PaletteSidebar'
+import TunePanel, { scoringLabel } from './components/TunePanel'
+import type { TuningRun } from './components/TunePanel'
 import { countBeads, floodFill, paintCells, replaceColor } from './editorUtils'
 import { measureCraft, measureImage, readReference } from './liveMetrics'
-import type { BeadCode, BeadGrid, Cell, ConvertConfig, EditorTool, Health, HoveredBead, ImageSource, Palette, PaletteList, PatternData, Sample } from './types'
+import { useOriginalImage } from './useOriginalImage'
+import type { BeadCode, BeadGrid, Cell, ConvertConfig, EditorTool, GridGeometry, Health, HoveredBead, ImageSource, Palette, PaletteList, PatternData, Sample, TuningCandidate, VisionEngine, VisionStatus } from './types'
 
 const DEFAULT_CONFIG: ConvertConfig = {
   palette_id: 'mard-221', mard_kit_size: null, target_width: 48, max_colors: 28, image_type: 'auto',
@@ -28,7 +32,11 @@ interface Document {
   palette: Palette
   source: ImageSource
   config: ConvertConfig
+  crop?: GridGeometry
+  scoring?: VisionStatus
 }
+
+type Workspace = 'edit' | 'tune' | 'parse'
 
 interface History {
   grid: BeadGrid | null
@@ -68,33 +76,13 @@ function editHistory(state: History, action: HistoryAction): History {
   return { grid: next, past: [...past.slice(1 - HISTORY_LIMIT), grid], future: [], stroke: stroke === 'started' ? 'changed' : 'idle' }
 }
 
-function useOriginalImage(source: ImageSource | undefined) {
-  const [result, setResult] = useState<{ source: ImageSource; image: HTMLImageElement | null } | null>(null)
-  useEffect(() => {
-    if (!source) return
-    const controller = new AbortController()
-    let url: string | undefined
-    const load = async () => {
-      const blob = 'file' in source ? source.file : await getSampleImage(source.sample.filename, controller.signal)
-      if (controller.signal.aborted) return
-      url = URL.createObjectURL(blob)
-      const image = new window.Image()
-      image.src = url
-      await image.decode()
-      if (!controller.signal.aborted) setResult({ source, image })
-    }
-    void load().catch(() => { if (!controller.signal.aborted) setResult({ source, image: null }) })
-    return () => { controller.abort(); if (url) URL.revokeObjectURL(url) }
-  }, [source])
-  return result && result.source === source ? { image: result.image, unavailable: !result.image } : { image: null, unavailable: false }
-}
-
 function message(error: unknown) {
   if (error instanceof TypeError) return '无法连接后端服务，请确认服务已启动。'
   return error instanceof Error ? error.message : '请求失败，请重试。'
 }
 
 export default function App() {
+  const [workspace, setWorkspace] = useState<Workspace>('edit')
   const [config, setConfig] = useState(DEFAULT_CONFIG)
   const [catalog, setCatalog] = useState<PaletteList | null>(null)
   const [health, setHealth] = useState<Health | null>(null)
@@ -104,6 +92,11 @@ export default function App() {
   const [document, setDocument] = useState<Document | null>(null)
   const [history, dispatch] = useReducer(editHistory, EMPTY_HISTORY)
   const [busy, setBusy] = useState(false)
+  const [tuningBusy, setTuningBusy] = useState(false)
+  const [applying, setApplying] = useState(false)
+  const [locks, setLocks] = useState<(keyof ConvertConfig)[]>([])
+  const [engine, setEngine] = useState<VisionEngine>('math')
+  const [run, setRun] = useState<TuningRun | null>(null)
   const [exporting, setExporting] = useState(false)
   const [problem, setProblem] = useState('')
   const [offline, setOffline] = useState(false)
@@ -117,6 +110,7 @@ export default function App() {
   const [split, setSplit] = useState(false)
   const [opacity, setOpacity] = useState(0)
   const convertRequest = useRef<AbortController | null>(null)
+  const tuneRequest = useRef<AbortController | null>(null)
   const nextDocument = useRef(0)
 
   useEffect(() => {
@@ -142,10 +136,11 @@ export default function App() {
     return () => controller.abort()
   }, [catalog, config.palette_id, document, startupAttempt])
 
-  useEffect(() => () => convertRequest.current?.abort(), [])
+  useEffect(() => () => { convertRequest.current?.abort(); tuneRequest.current?.abort() }, [])
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
+      if (workspace !== 'edit') return
       if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])')) return
       if (event.code === 'Space') {
         if (event.target instanceof Element && event.target.closest('button, summary, a')) return
@@ -175,14 +170,14 @@ export default function App() {
       window.removeEventListener('keyup', releaseSpace)
       window.removeEventListener('blur', blur)
     }
-  }, [])
+  }, [workspace])
 
   const palette = document?.palette ?? (idlePalette?.id === config.palette_id ? idlePalette : null)
   const colors = useMemo(() => new Map(palette?.colors.map((color) => [color.code, color])), [palette])
   const active = (brush ? colors.get(brush) : undefined) ?? palette?.colors[0]
   const grid = history.grid
   const stats = useMemo(() => grid ? countBeads(grid, colors) : null, [grid, colors])
-  const { image, unavailable } = useOriginalImage(document?.source)
+  const { image, unavailable } = useOriginalImage(document?.source, document?.crop)
   const reference = useMemo(() => image && document ? readReference(image, document.config.bg_color) : null, [image, document])
   const deferredGrid = useDeferredValue(grid)
   const deferredStats = useDeferredValue(stats)
@@ -199,10 +194,23 @@ export default function App() {
   const manuallyEdited = !!document && grid !== document.pattern.grid_codes
   const evaluated = deferredGrid === grid && deferredStats === stats && metricSnapshot === metricInput
   const pendingSettings = !!document && (document.config !== config || document.source !== source)
+  const staleTuning = !!run && (run.source !== source || run.config !== config || run.locks !== locks || run.engine !== engine)
 
   const updateHover = useCallback((col: number | null, row: number | null, code: BeadCode, name: string | null) => {
     setHovered(col === null || row === null ? null : { col, row, code, name })
   }, [])
+
+  async function installPattern(pattern: PatternData, input: ImageSource, options: ConvertConfig, signal: AbortSignal,
+    crop?: GridGeometry, scoring?: VisionStatus) {
+    const currentPalette = palette?.id === pattern.palette_id ? palette : await getPalette(pattern.palette_id, null, signal)
+    if (signal.aborted) return
+    setDocument({ id: ++nextDocument.current, pattern, palette: currentPalette, source: input, config: options, crop, scoring })
+    dispatch({ type: 'load', grid: pattern.grid_codes })
+    setBrush((old) => old && currentPalette.colors.some((color) => color.code === old) && palette?.id === currentPalette.id
+      ? old : pattern.used_colors[0]?.code ?? null)
+    setHovered(null)
+    setHighlighted(null)
+  }
 
   async function generate(input: ImageSource, options: ConvertConfig) {
     convertRequest.current?.abort()
@@ -213,14 +221,7 @@ export default function App() {
     setProblem('')
     try {
       const pattern = await convertImage(input, options, signal)
-      const currentPalette = palette?.id === pattern.palette_id ? palette : await getPalette(pattern.palette_id, null, signal)
-      if (signal.aborted) return
-      setDocument({ id: ++nextDocument.current, pattern, palette: currentPalette, source: input, config: options })
-      dispatch({ type: 'load', grid: pattern.grid_codes })
-      setBrush((old) => old && currentPalette.colors.some((color) => color.code === old) && palette?.id === currentPalette.id
-        ? old : pattern.used_colors[0]?.code ?? null)
-      setHovered(null)
-      setHighlighted(null)
+      await installPattern(pattern, input, options, signal, undefined, pattern.metadata.scoring as VisionStatus | undefined)
     } catch (error) {
       if (!signal.aborted) setProblem(message(error))
     } finally {
@@ -231,7 +232,7 @@ export default function App() {
   function selectFile(file: File) {
     const input = { file }
     setSource(input)
-    void generate(input, config)
+    if (workspace === 'edit') void generate(input, config)
   }
 
   function selectSample(sample: Sample) {
@@ -239,7 +240,57 @@ export default function App() {
     const options = { ...config, image_type: sample.recommended_type }
     setSource(input)
     setConfig(options)
-    void generate(input, options)
+    if (workspace === 'edit') void generate(input, options)
+  }
+
+  async function searchSettings() {
+    if (!source || tuningBusy) return
+    const controller = new AbortController()
+    tuneRequest.current = controller
+    setTuningBusy(true)
+    setProblem('')
+    try {
+      const result = await tuneImage(source, config, locks, engine, controller.signal)
+      if (!controller.signal.aborted) setRun({ source, config, locks, engine, result })
+    } catch (error) {
+      if (!controller.signal.aborted) setProblem(message(error))
+    } finally {
+      if (!controller.signal.aborted) setTuningBusy(false)
+    }
+  }
+
+  async function loadCandidate(candidate: TuningCandidate) {
+    if (!run) return
+    convertRequest.current?.abort()
+    const controller = new AbortController()
+    convertRequest.current = controller
+    setApplying(true)
+    setBusy(false)
+    setProblem('')
+    try {
+      await installPattern(candidate.pattern, run.source, candidate.config, controller.signal, undefined, run.result.scoring)
+      if (!controller.signal.aborted) {
+        setConfig(candidate.config)
+        setSource(run.source)
+        setWorkspace('edit')
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setProblem(message(error))
+    } finally {
+      setApplying(false)
+    }
+  }
+
+  async function importGrid(pattern: PatternData, input: ImageSource, options: ConvertConfig, crop: GridGeometry, signal: AbortSignal) {
+    convertRequest.current?.abort()
+    setBusy(false)
+    await installPattern(pattern, input, options, signal, crop)
+    if (!signal.aborted) {
+      setConfig(options)
+      setSource(input)
+      setProblem('')
+      setWorkspace('edit')
+    }
   }
 
   async function downloadPng() {
@@ -270,22 +321,29 @@ export default function App() {
         <div><h1>MOSAI<span>Beads</span></h1><span className="brand-description">拼豆图纸工作台</span></div>
       </div>
       <nav className="mode-tabs" aria-label="工作台模式">
-        <span className="mode-active" aria-current="page"><Image size={16} /> 图像转图纸</span>
-        <span className="future-mode" tabIndex={0} aria-disabled="true" title="第三阶段预览：智能调参尚未开放">智能调参 <small>阶段 3</small></span>
-        <span className="future-mode" tabIndex={0} aria-disabled="true" title="第三阶段预览：AI 图纸解析尚未开放">AI 图纸解析 <small>阶段 3</small></span>
+        <button type="button" aria-pressed={workspace === 'edit'} onClick={() => setWorkspace('edit')}><Image size={16} /> 图像转图纸</button>
+        <button type="button" aria-pressed={workspace === 'tune'} onClick={() => setWorkspace('tune')}><FlaskConical size={15} /> 智能调参</button>
+        <button type="button" aria-pressed={workspace === 'parse'} onClick={() => setWorkspace('parse')}><ScanLine size={15} /> AI 图纸解析</button>
         <span className="future-mode" tabIndex={0} aria-disabled="true" title="第四阶段预览：Excel 导出/导入尚未开放">Excel 导出/导入 <small>阶段 4</small></span>
       </nav>
-      <button className="button export-button" type="button" disabled={!grid || exporting} onClick={() => void downloadPng()}>
+      <button className="button export-button" type="button" disabled={workspace !== 'edit' || !grid || exporting} onClick={() => void downloadPng()}>
         {exporting ? <LoaderCircle size={17} className="spin" /> : <Download size={16} />}
         {exporting ? '正在导出…' : '导出预览 PNG'}
       </button>
     </header>
 
-    <main className="studio-main">
-      <ControlSidebar config={config} catalog={catalog} samples={samples} source={source} busy={busy} pendingSettings={pendingSettings}
+    <main className={`studio-main workspace-${workspace}`}>
+      {workspace === 'parse' ? <GridWorkspace config={config} catalog={catalog} onImport={importGrid} /> : <>
+      <ControlSidebar config={config} catalog={catalog} samples={samples} source={source} busy={workspace === 'tune' ? tuningBusy : busy}
+        pendingSettings={workspace === 'edit' && pendingSettings} generateLabel={workspace === 'tune' ? '开始智能调参' : undefined}
+        busyLabel={workspace === 'tune' ? '正在智能调参…' : undefined}
         onConfig={(change) => setConfig((current) => ({ ...current, ...change }))} onFile={selectFile} onSample={selectSample}
-        onGenerate={() => { if (source) void generate(source, config) }} />
+        onGenerate={() => { if (workspace === 'tune') void searchSettings(); else if (source) void generate(source, config) }} />
 
+      {workspace === 'tune' ? <TunePanel locks={locks}
+        onLock={(field) => setLocks((old) => old.includes(field) ? old.filter((item) => item !== field) : [...old, field])}
+        run={run} engine={engine} onEngine={setEngine} stale={staleTuning} busy={tuningBusy} loading={applying}
+        problem={problem} onApply={(candidate) => void loadCandidate(candidate)} /> : <>
       <section className="workbench" aria-label="图纸编辑">
         <div className="workbench-heading">
           <div className="workbench-title"><Grid2X2 size={17} /><h2>图纸编辑</h2></div>
@@ -336,10 +394,12 @@ export default function App() {
 
       <PaletteSidebar palette={palette} active={active} highlighted={highlighted} stats={stats} onPick={setBrush}
         onHighlight={setHighlighted} onReplace={(target) => { if (active) dispatch({ type: 'replace', target, code: active.code }) }} />
+      </>}
+      </>}
     </main>
 
     <footer className="statusbar" aria-label="画布状态与图纸指标">
-      <div className="cursor-status" title={hovered?.name ?? undefined}><MousePointer2 size={14} /><span>列, 行</span>
+      {workspace === 'edit' ? <><div className="cursor-status" title={hovered?.name ?? undefined}><MousePointer2 size={14} /><span>列, 行</span>
         <strong className="mono">{hovered ? `(${hovered.col + 1}, ${hovered.row + 1})` : '—'}</strong>
         {hovered && <span className="hover-color" title={hovered.name ?? undefined}>{hovered.code ?? '空格'} {hovered.name}</span>}
       </div>
@@ -351,7 +411,10 @@ export default function App() {
         <Metric label="杂豆率" value={evaluated && metrics ? `${(metrics.orphan_ratio * 100).toFixed(1)}%` : undefined} />
         <Metric label="可拼性" value={evaluated ? metrics?.craftability_score.toFixed(1) : undefined} />
         <Metric label="综合分" value={evaluated && metrics && 'balanced_score' in metrics ? metrics.balanced_score?.toFixed(1) : undefined} estimate={manuallyEdited} />
-      </div>
+      </div></> : <span className="workspace-status">{workspace === 'tune' && run ? scoringLabel(run.result.scoring) : null}</span>}
+      {workspace === 'edit' && document && <span className="score-status">
+        {document.crop ? 'AI 图纸解析' : scoringLabel(manuallyEdited ? undefined : document.scoring)}
+      </span>}
       <div className="connection" title={health ? `API v${health.version}` : '等待后端连接'}>
         <span className={health?.status === 'ok' && !offline ? 'online' : ''} />{offline ? '连接失败' : health?.status === 'ok' ? '服务已连接' : '连接中'}
       </div>
