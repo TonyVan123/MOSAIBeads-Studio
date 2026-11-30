@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mosaibeads"
+version = "0.1.0"
+description = "Perceptual color matching for fuse bead patterns"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "numpy",
+    "scipy",
+    "opencv-python-headless",
+    "pillow",
+    "scikit-image",
+    "openpyxl",
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "reportlab",
+]
+
+[project.optional-dependencies]
+ai = ["torch", "torchvision"]
+build = ["pyinstaller"]
+
+[project.scripts]
+mosaibeads = "mosaibeads.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

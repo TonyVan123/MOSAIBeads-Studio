@@ -1,0 +1,34 @@
+# Third-party notices
+
+The repository's MIT license covers the MOSAIBeads software. The palette data
+and sample images carry the terms described below.
+
+## Palette data
+
+The six bundled JSON files come from
+[makebead/craft-color-codes at commit ad05b93987c6ecc249c2b7940d621923f06c7cad](https://github.com/makebead/craft-color-codes/tree/ad05b93987c6ecc249c2b7940d621923f06c7cad).
+MakeBead's contributions are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The Perler, Hama, and Artkal data retain the original MIT notice from
+maxcleme/beadcolors. See [palette sources](data/palettes/SOURCES.md) for the
+file-by-file provenance, the license scope for the MARD compilations, and the
+upstream MIT license text.
+
+## Benchmark samples
+
+| File in `assets/samples/` | Source and credit | License |
+| --- | --- | --- |
+| `portrait_astronaut.png` | NASA portrait of Eileen Collins, via scikit-image's `data.astronaut()`. [NASA Great Images source](https://flic.kr/p/r9qvLn) | Public domain |
+| `pet_chelsea.png` | *Chelsea the cat*, photograph by Stefan van der Walt, via scikit-image's `data.chelsea()`. [scikit-image data documentation](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.chelsea) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), public domain dedication |
+| `landscape_moraine.jpg` | Moraine Lake photograph via Wikimedia Commons. [Commons collection](https://commons.wikimedia.org/wiki/Category:Moraine_Lake) | Public domain per the supplied sample provenance |
+| `anime_wikipetan.png` | Wikipe-tan face, character artwork by Kasuga, via Wikimedia Commons. [Commons artwork collection](https://commons.wikimedia.org/wiki/Category:Wikipe-tan) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `logo_tux.png` | Tux by Larry Ewing (lewing@isc.tamu.edu) and The GIMP, via Wikimedia Commons. [Commons source](https://commons.wikimedia.org/wiki/File:Tux.png) | Attribution. Credit Larry Ewing and The GIMP when using or modifying the image. |
+
+## Academic references
+
+- Sharma, G., Wu, W., and Dalal, E. N. (2005). The CIEDE2000 color-difference
+  formula: Implementation notes, supplementary test data, and mathematical
+  observations. *Color Research & Application*, 30(1), 21–30.
+  [DOI](https://doi.org/10.1002/col.20070)
+- Weber et al. (2016). *Rapid, Detail-Preserving Image Downscaling* (DPID).
+- Gerstner, T., DeCarlo, D., Alexa, M., Finkelstein, A., Gingold, Y., and
+  Nealen, A. (2012). *Pixelated Image Abstraction*.
