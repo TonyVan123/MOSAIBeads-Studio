@@ -12,3 +12,5 @@ build/
 benchmarks/outputs/
 .DS_Store
 Thumbs.db
+/homework_final/
+/homework_final.zip
