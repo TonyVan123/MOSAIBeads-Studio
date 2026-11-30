@@ -1,0 +1,51 @@
+{
+  "flat_fox.png": {
+    "geometry": {
+      "cols": 32,
+      "rows": 31,
+      "offset_x": 19.001,
+      "offset_y": 20.948,
+      "pitch_x": 39.2075,
+      "pitch_y": 37.5318
+    },
+    "confidence": 1.0,
+    "beads": 992,
+    "colors": 9,
+    "elapsed_s": 0.709,
+    "counts": {
+      "A10": 230,
+      "B12": 100,
+      "F10": 6,
+      "G13": 1,
+      "G20": 4,
+      "H12": 76,
+      "H13": 570,
+      "H16": 1,
+      "H7": 4
+    }
+  },
+  "beads_koi.png": {
+    "geometry": {
+      "cols": 33,
+      "rows": 33,
+      "offset_x": 15.26,
+      "offset_y": 14.0,
+      "pitch_x": 36.6091,
+      "pitch_y": 36.7004
+    },
+    "confidence": 1.0,
+    "beads": 1089,
+    "colors": 8,
+    "elapsed_s": 1.267,
+    "counts": {
+      "A10": 76,
+      "C6": 16,
+      "C7": 619,
+      "G15": 81,
+      "H13": 108,
+      "H18": 34,
+      "H19": 16,
+      "H6": 139
+    }
+  }
+}

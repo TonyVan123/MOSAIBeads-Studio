@@ -47,6 +47,7 @@ def _tune(output: Path) -> dict:
         images, labels, scores = [], [], {}
         for name, item in plans.items():
             images.append(_pattern_image(item.pattern))
+            images[-1].save(output / f"{image.stem}-{name}.png")
             labels.append(f"{name} | {item.pattern.width}x{item.pattern.height} | {item.balance_score:.1f}")
             scores[name] = {
                 "config": asdict(item.pattern.config),

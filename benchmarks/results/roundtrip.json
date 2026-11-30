@@ -1,0 +1,85 @@
+{
+  "excel": {
+    "anime": {
+      "size": [
+        48,
+        48
+      ],
+      "beads": 2247,
+      "colors": 27,
+      "edited_beads": 2246
+    },
+    "landscape": {
+      "size": [
+        48,
+        36
+      ],
+      "beads": 1728,
+      "colors": 28,
+      "edited_beads": 1727
+    },
+    "logo": {
+      "size": [
+        48,
+        57
+      ],
+      "beads": 1586,
+      "colors": 20,
+      "edited_beads": 1585
+    },
+    "pet": {
+      "size": [
+        48,
+        32
+      ],
+      "beads": 1536,
+      "colors": 22,
+      "edited_beads": 1535
+    },
+    "portrait": {
+      "size": [
+        48,
+        48
+      ],
+      "beads": 2304,
+      "colors": 28,
+      "edited_beads": 2303
+    },
+    "flat_fox.png": {
+      "size": [
+        32,
+        31
+      ],
+      "beads": 992,
+      "colors": 9,
+      "edited_beads": 991
+    },
+    "beads_koi.png": {
+      "size": [
+        33,
+        33
+      ],
+      "beads": 1089,
+      "colors": 8,
+      "edited_beads": 1088
+    }
+  },
+  "parser": {
+    "flat_fox.png": {
+      "size": [
+        32,
+        31
+      ],
+      "color_family_correct": 36,
+      "labeled": 36
+    },
+    "beads_koi.png": {
+      "size": [
+        33,
+        33
+      ],
+      "color_family_correct": 36,
+      "labeled": 36
+    }
+  }
+}

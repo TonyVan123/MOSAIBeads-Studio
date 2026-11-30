@@ -1,0 +1,1102 @@
+{
+  "anime_wikipetan": {
+    "elapsed_s": 26.383,
+    "coarse_count": 30,
+    "final_count": 14,
+    "frontier_size": 7,
+    "plans": {
+      "baseline": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "anime",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          48
+        ],
+        "metrics": {
+          "ssim": 0.6444215908848406,
+          "edge_similarity": 0.48887161740842777,
+          "gmsd": 0.30625180084610515,
+          "mean_delta_e": 9.158762685674834,
+          "salient_delta_e": 9.237636518632456,
+          "color_count": 27,
+          "total_beads": 2247,
+          "orphan_ratio": 0.05874499332443257,
+          "fragmentation": 0.12105028927458834,
+          "fidelity_score": 68.18219408783943,
+          "craftability_score": 85.46749964313004,
+          "balanced_score": 75.85256445839153,
+          "ai_score": null
+        },
+        "craft_score": 73.2730573652659,
+        "balance_score": 70.63601764327821
+      },
+      "fidelity": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 61,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "anime",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": 0.18,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          61,
+          61
+        ],
+        "metrics": {
+          "ssim": 0.6746284021631007,
+          "edge_similarity": 0.5451955023491427,
+          "gmsd": 0.2653162014060389,
+          "mean_delta_e": 7.831779848773439,
+          "salient_delta_e": 7.830453336538759,
+          "color_count": 28,
+          "total_beads": 3616,
+          "orphan_ratio": 0.04922566371681416,
+          "fragmentation": 0.09679203539823009,
+          "fidelity_score": 71.80425123022151,
+          "craftability_score": 86.65099557522123,
+          "balanced_score": 78.53207742967943,
+          "ai_score": null
+        },
+        "craft_score": 69.94476874551543,
+        "balance_score": 70.86231351867411
+      },
+      "balanced": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "anime",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": 0.18,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          48
+        ],
+        "metrics": {
+          "ssim": 0.6407544971830713,
+          "edge_similarity": 0.4789666166181409,
+          "gmsd": 0.3066284043781948,
+          "mean_delta_e": 8.168746545292585,
+          "salient_delta_e": 8.193489799863809,
+          "color_count": 14,
+          "total_beads": 2247,
+          "orphan_ratio": 0.03426791277258567,
+          "fragmentation": 0.08055184690698709,
+          "fidelity_score": 68.75662569791999,
+          "craftability_score": 90.59228971962617,
+          "balanced_score": 78.17838156034284,
+          "ai_score": null
+        },
+        "craft_score": 76.60417091498839,
+        "balance_score": 72.46856689327774
+      },
+      "craftability": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "anime",
+          "bg_mode": "remove_bg",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": 0.18,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          48
+        ],
+        "metrics": {
+          "ssim": 0.580730573122778,
+          "edge_similarity": 0.4300323570791518,
+          "gmsd": 0.3479018696374519,
+          "mean_delta_e": 8.79544680015614,
+          "salient_delta_e": 9.011247992911885,
+          "color_count": 15,
+          "total_beads": 1534,
+          "orphan_ratio": 0.038461538461538464,
+          "fragmentation": 0.08996088657105607,
+          "fidelity_score": 65.23713604336147,
+          "craftability_score": 89.80634082742392,
+          "balanced_score": 75.57503988378487,
+          "ai_score": null
+        },
+        "craft_score": 79.38506473740867,
+        "balance_score": 71.61907701758608
+      }
+    }
+  },
+  "landscape_moraine": {
+    "elapsed_s": 34.309,
+    "coarse_count": 31,
+    "final_count": 14,
+    "frontier_size": 7,
+    "plans": {
+      "baseline": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "landscape",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          36
+        ],
+        "metrics": {
+          "ssim": 0.4664181981145668,
+          "edge_similarity": 0.5028789640825533,
+          "gmsd": 0.25929481008195476,
+          "mean_delta_e": 5.734516683573921,
+          "salient_delta_e": 5.757292510220543,
+          "color_count": 28,
+          "total_beads": 1728,
+          "orphan_ratio": 0.08564814814814815,
+          "fragmentation": 0.15914351851851852,
+          "fidelity_score": 69.28057898956469,
+          "craftability_score": 82.64756944444444,
+          "balanced_score": 75.37604482395744,
+          "ai_score": null
+        },
+        "craft_score": 73.72092013888889,
+        "balance_score": 71.4318110228739
+      },
+      "fidelity": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 61,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "auto",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          61,
+          46
+        ],
+        "metrics": {
+          "ssim": 0.49669120171251285,
+          "edge_similarity": 0.574902167394676,
+          "gmsd": 0.22186767203699878,
+          "mean_delta_e": 5.8931929478262015,
+          "salient_delta_e": 5.925883227763323,
+          "color_count": 28,
+          "total_beads": 2806,
+          "orphan_ratio": 0.08303635067712045,
+          "fragmentation": 0.15823235923022094,
+          "fidelity_score": 71.84200260349762,
+          "craftability_score": 82.81004989308624,
+          "balanced_score": 76.93709490401085,
+          "ai_score": null
+        },
+        "craft_score": 69.60735434831427,
+        "balance_score": 70.70702674198503
+      },
+      "balanced": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "landscape",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          36
+        ],
+        "metrics": {
+          "ssim": 0.45772956930037734,
+          "edge_similarity": 0.48460180848473505,
+          "gmsd": 0.2722611694014424,
+          "mean_delta_e": 6.008509296110379,
+          "salient_delta_e": 6.084062285689664,
+          "color_count": 14,
+          "total_beads": 1728,
+          "orphan_ratio": 0.047453703703703706,
+          "fragmentation": 0.1111111111111111,
+          "fidelity_score": 68.19985553412248,
+          "craftability_score": 88.86342592592594,
+          "balanced_score": 77.17236968536051,
+          "ai_score": null
+        },
+        "craft_score": 77.76122685185186,
+        "balance_score": 72.66737613562704
+      },
+      "craftability": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "landscape",
+          "bg_mode": "remove_bg",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          36
+        ],
+        "metrics": {
+          "ssim": 0.3915109309658897,
+          "edge_similarity": 0.4012344852765724,
+          "gmsd": 0.28465125229191207,
+          "mean_delta_e": 6.940278629455214,
+          "salient_delta_e": 7.119182018282385,
+          "color_count": 14,
+          "total_beads": 1020,
+          "orphan_ratio": 0.08725490196078431,
+          "fragmentation": 0.18333333333333332,
+          "fidelity_score": 64.1956376893704,
+          "craftability_score": 84.34558823529412,
+          "balanced_score": 72.90391996355126,
+          "ai_score": null
+        },
+        "craft_score": 79.08456015077512,
+        "balance_score": 70.86650977306081
+      }
+    }
+  },
+  "logo_tux": {
+    "elapsed_s": 20.512,
+    "coarse_count": 31,
+    "final_count": 14,
+    "frontier_size": 8,
+    "plans": {
+      "baseline": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "logo",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          57
+        ],
+        "metrics": {
+          "ssim": 0.7574773868090604,
+          "edge_similarity": 0.601790976344824,
+          "gmsd": 0.22229579720177053,
+          "mean_delta_e": 5.149058830036823,
+          "salient_delta_e": 5.803872094169781,
+          "color_count": 20,
+          "total_beads": 1586,
+          "orphan_ratio": 0.023329129886506934,
+          "fragmentation": 0.07187894073139975,
+          "fidelity_score": 77.0487257083018,
+          "craftability_score": 90.12212840616262,
+          "balanced_score": 83.07423191198455,
+          "ai_score": null
+        },
+        "craft_score": 79.30946058482832,
+        "balance_score": 78.16274951178931
+      },
+      "fidelity": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 61,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "logo",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          61,
+          72
+        ],
+        "metrics": {
+          "ssim": 0.7702490031653383,
+          "edge_similarity": 0.6363303316031295,
+          "gmsd": 0.20772823353456224,
+          "mean_delta_e": 4.748364910406697,
+          "salient_delta_e": 5.22969170980047,
+          "color_count": 14,
+          "total_beads": 2554,
+          "orphan_ratio": 0.010571652310101801,
+          "fragmentation": 0.050509005481597494,
+          "fidelity_score": 78.79909309385128,
+          "craftability_score": 92.828602192639,
+          "balanced_score": 85.24043457834203,
+          "ai_score": null
+        },
+        "craft_score": 76.93801505633927,
+        "balance_score": 77.85743401673909
+      },
+      "balanced": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "logo",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.14,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          57
+        ],
+        "metrics": {
+          "ssim": 0.7534201648668791,
+          "edge_similarity": 0.6036561192032726,
+          "gmsd": 0.23154948286200613,
+          "mean_delta_e": 5.278531717995585,
+          "salient_delta_e": 5.913533935228326,
+          "color_count": 14,
+          "total_beads": 1586,
+          "orphan_ratio": 0.01639344262295082,
+          "fragmentation": 0.05926860025220681,
+          "fidelity_score": 76.72768400651698,
+          "craftability_score": 92.23092686002524,
+          "balanced_score": 83.76803496962867,
+          "ai_score": null
+        },
+        "craft_score": 80.68017957983903,
+        "balance_score": 78.65430841064426
+      },
+      "craftability": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 37,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "logo",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          37,
+          44
+        ],
+        "metrics": {
+          "ssim": 0.7128531007468354,
+          "edge_similarity": 0.45691832942082905,
+          "gmsd": 0.2753658357828369,
+          "mean_delta_e": 6.420450763320603,
+          "salient_delta_e": 7.202066900157738,
+          "color_count": 14,
+          "total_beads": 951,
+          "orphan_ratio": 0.025236593059936908,
+          "fragmentation": 0.08307045215562565,
+          "fidelity_score": 71.04608484660797,
+          "craftability_score": 90.95570452155626,
+          "balanced_score": 79.77747314921176,
+          "ai_score": null
+        },
+        "craft_score": 83.89540148739866,
+        "balance_score": 76.93794545722987
+      }
+    }
+  },
+  "pet_chelsea": {
+    "elapsed_s": 19.223,
+    "coarse_count": 31,
+    "final_count": 14,
+    "frontier_size": 9,
+    "plans": {
+      "baseline": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "pet",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          32
+        ],
+        "metrics": {
+          "ssim": 0.4971111419439094,
+          "edge_similarity": 0.4750937989594925,
+          "gmsd": 0.2528839154424611,
+          "mean_delta_e": 6.60041944623277,
+          "salient_delta_e": 7.134871216922167,
+          "color_count": 22,
+          "total_beads": 1536,
+          "orphan_ratio": 0.0234375,
+          "fragmentation": 0.115234375,
+          "fidelity_score": 68.14244189967647,
+          "craftability_score": 88.23242187499999,
+          "balanced_score": 76.89691982655567,
+          "ai_score": null
+        },
+        "craft_score": 78.35107421875,
+        "balance_score": 72.89105571624475
+      },
+      "fidelity": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 61,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "anime",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          61,
+          41
+        ],
+        "metrics": {
+          "ssim": 0.5444820800965808,
+          "edge_similarity": 0.553804666830163,
+          "gmsd": 0.22509578211264447,
+          "mean_delta_e": 6.547951598228643,
+          "salient_delta_e": 7.120808712880508,
+          "color_count": 23,
+          "total_beads": 2501,
+          "orphan_ratio": 0.019992003198720514,
+          "fragmentation": 0.1015593762495002,
+          "fidelity_score": 71.11372151469989,
+          "craftability_score": 88.71112779378045,
+          "balanced_score": 78.9436494322053,
+          "ai_score": null
+        },
+        "craft_score": 74.444751276155,
+        "balance_score": 72.74112195571482
+      },
+      "balanced": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "pet",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          32
+        ],
+        "metrics": {
+          "ssim": 0.49368809907558225,
+          "edge_similarity": 0.47588779878381776,
+          "gmsd": 0.2586071776236571,
+          "mean_delta_e": 6.616798201476336,
+          "salient_delta_e": 7.193184047217898,
+          "color_count": 14,
+          "total_beads": 1536,
+          "orphan_ratio": 0.014322916666666666,
+          "fragmentation": 0.09830729166666667,
+          "fidelity_score": 67.9330074829144,
+          "craftability_score": 90.96809895833333,
+          "balanced_score": 77.78091274056494,
+          "ai_score": null
+        },
+        "craft_score": 80.12926432291667,
+        "balance_score": 73.52881792854873
+      },
+      "craftability": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "anime",
+          "bg_mode": "remove_bg",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          32
+        ],
+        "metrics": {
+          "ssim": 0.35064974601479554,
+          "edge_similarity": 0.3765990772362746,
+          "gmsd": 0.29610907077099824,
+          "mean_delta_e": 7.127724742850844,
+          "salient_delta_e": 8.001045006344036,
+          "color_count": 15,
+          "total_beads": 539,
+          "orphan_ratio": 0.05194805194805195,
+          "fragmentation": 0.17996289424860853,
+          "fidelity_score": 62.0032962474547,
+          "craftability_score": 85.98194488438389,
+          "balanced_score": 72.0499417350585,
+          "ai_score": null
+        },
+        "craft_score": 84.25266797365362,
+        "balance_score": 71.43562534121861
+      }
+    }
+  },
+  "portrait_astronaut": {
+    "elapsed_s": 25.926,
+    "coarse_count": 31,
+    "final_count": 14,
+    "frontier_size": 11,
+    "plans": {
+      "baseline": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "portrait",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          48
+        ],
+        "metrics": {
+          "ssim": 0.4857023598204839,
+          "edge_similarity": 0.4864673185824123,
+          "gmsd": 0.28103563385100055,
+          "mean_delta_e": 6.620642471118491,
+          "salient_delta_e": 6.187487641413068,
+          "color_count": 28,
+          "total_beads": 2304,
+          "orphan_ratio": 0.06336805555555555,
+          "fragmentation": 0.17100694444444445,
+          "fidelity_score": 68.45607392536233,
+          "craftability_score": 83.34635416666666,
+          "balanced_score": 75.17092122905716,
+          "ai_score": null
+        },
+        "craft_score": 71.67513020833333,
+        "balance_score": 70.02862841983966
+      },
+      "fidelity": {
+        "config": {
+          "palette_id": "mard-291",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 61,
+          "target_height": null,
+          "max_colors": 28,
+          "image_type": "portrait",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          61,
+          61
+        ],
+        "metrics": {
+          "ssim": 0.5369735954586187,
+          "edge_similarity": 0.5677945443809382,
+          "gmsd": 0.24486584529698577,
+          "mean_delta_e": 6.09313667410308,
+          "salient_delta_e": 5.694926319047135,
+          "color_count": 28,
+          "total_beads": 3721,
+          "orphan_ratio": 0.05401773716742811,
+          "fragmentation": 0.13732867508734212,
+          "fidelity_score": 72.1607382156927,
+          "craftability_score": 84.99260951357161,
+          "balanced_score": 78.05280045250163,
+          "ai_score": null
+        },
+        "craft_score": 68.62942854896677,
+        "balance_score": 70.35079709356087
+      },
+      "balanced": {
+        "config": {
+          "palette_id": "mard-291",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "portrait",
+          "bg_mode": "keep",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          48
+        ],
+        "metrics": {
+          "ssim": 0.4943208754815962,
+          "edge_similarity": 0.4868784563260797,
+          "gmsd": 0.29513917167679904,
+          "mean_delta_e": 6.954689644073849,
+          "salient_delta_e": 6.582793914723295,
+          "color_count": 14,
+          "total_beads": 2304,
+          "orphan_ratio": 0.036458333333333336,
+          "fragmentation": 0.12109375,
+          "fidelity_score": 67.97396333160425,
+          "craftability_score": 89.06380208333333,
+          "balanced_score": 77.10272240552264,
+          "ai_score": null
+        },
+        "craft_score": 75.39147135416667,
+        "balance_score": 71.49083209039985
+      },
+      "craftability": {
+        "config": {
+          "palette_id": "mard-221",
+          "mard_kit_size": null,
+          "include_codes": null,
+          "exclude_codes": [],
+          "target_width": 48,
+          "target_height": null,
+          "max_colors": 14,
+          "image_type": "portrait",
+          "bg_mode": "remove_bg",
+          "bg_tolerance": 24.0,
+          "bg_color": [
+            255,
+            255,
+            255
+          ],
+          "saturation": 1.0,
+          "contrast": 1.0,
+          "gamma": 1.0,
+          "lambda_dpid": null,
+          "alpha_sal": null,
+          "alpha_edge": null,
+          "alpha_line": null,
+          "slic_strength": null,
+          "dithering": null,
+          "dither_strength": null,
+          "cleanup_strength": null,
+          "edge_crispness": null,
+          "face_protect": null
+        },
+        "size": [
+          48,
+          48
+        ],
+        "metrics": {
+          "ssim": 0.296897185902969,
+          "edge_similarity": 0.3538441656381535,
+          "gmsd": 0.34656392844712847,
+          "mean_delta_e": 8.811997116636338,
+          "salient_delta_e": 8.296667544333518,
+          "color_count": 14,
+          "total_beads": 1067,
+          "orphan_ratio": 0.061855670103092786,
+          "fragmentation": 0.16588566073102157,
+          "fidelity_score": 59.35256343731166,
+          "craftability_score": 86.22621836925961,
+          "balanced_score": 70.30896992284022,
+          "ai_score": null
+        },
+        "craft_score": 79.96872689997129,
+        "balance_score": 68.13529970675924
+      }
+    }
+  }
+}
