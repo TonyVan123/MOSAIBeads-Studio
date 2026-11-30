@@ -17,7 +17,9 @@ from .downscale import (
     downscale_bilinear,
     downscale_box_average,
     downscale_content_aware,
+    pool_mask_any,
 )
+from .face_protect import build_face_feature_maps, detect_faces, enhance_face_microcontrast
 from .preprocess import adjust_image_rgb, extract_foreground_mask, load_image_rgba
 from .quantize import Dithering, quantize_to_palette
 
@@ -51,6 +53,7 @@ class ConvertConfig:
     dither_strength: float | None = None
     cleanup_strength: float | None = None
     edge_crispness: float | None = None
+    face_protect: bool | None = None
 
 
 class PresetParams(TypedDict):
@@ -179,11 +182,22 @@ def convert_image(source: ImageSource, config: ConvertConfig | None = None) -> B
         rgb = downscale_box_average(rgb, height, width)
         mask = _resize_mask(mask, height, width)
 
+    face_enabled = config.face_protect
+    if face_enabled is None:
+        face_enabled = config.image_type in ("portrait", "auto")
+    faces = detect_faces(rgb) if face_enabled else []
+    face_saliency = landmark_boost = protect_mask = None
+    if faces:
+        face_saliency, landmark_boost, face_mask = build_face_feature_maps(rgb.shape[:2], faces)
+        rgb = enhance_face_microcontrast(rgb, faces, strength=0.65)
+        protect_mask = pool_mask_any(face_mask, target_h, target_w)
+
     downscaled = downscale_content_aware(
         rgb, mask, target_h, target_w,
         lambda_dpid=params["lambda_dpid"], alpha_sal=params["alpha_sal"],
         alpha_edge=params["alpha_edge"], alpha_line=params["alpha_line"],
         slic_strength=params["slic_strength"], edge_crispness=params["edge_crispness"] or 0.0,
+        extra_saliency=face_saliency, landmark_boost=landmark_boost,
     )
     palette = (
         load_palette(config.palette_id)
@@ -197,7 +211,8 @@ def convert_image(source: ImageSource, config: ConvertConfig | None = None) -> B
         dithering=params["dithering"], dither_strength=params["dither_strength"],
     )
     indices = cleanup_orphan_beads(
-        indices, mask, downscaled.saliency, downscaled.edge_map, palette, strength=params["cleanup_strength"]
+        indices, mask, downscaled.saliency, downscaled.edge_map, palette,
+        strength=params["cleanup_strength"], protect_mask=protect_mask,
     )
     # Measure the finished pattern against the undithered grid after cleanup.
     delta_e = ciede2000(srgb_to_lab(downscaled.rgb[mask]), palette.lab_array[indices[mask]], pairwise=False)
@@ -206,6 +221,8 @@ def convert_image(source: ImageSource, config: ConvertConfig | None = None) -> B
         "source_size": (source_w, source_h),
         "resolved_params": params,
     }
+    if faces:
+        metadata["detected_faces"] = len(faces)
     return _build_pattern(indices, mask, palette, config, metadata)
 
 

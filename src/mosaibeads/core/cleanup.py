@@ -19,6 +19,7 @@ def cleanup_orphan_beads(
     palette: BeadPalette,
     *,
     strength: float = 0.5,
+    protect_mask: NDArray[np.bool_] | None = None,
 ) -> NDArray[np.intp]:
     """Apply one pass of component cleanup using votes from the original grid."""
     if not 0 <= strength <= 1:
@@ -28,6 +29,8 @@ def cleanup_orphan_beads(
         return cleaned
     if mask.ndim != 2 or any(grid.shape != mask.shape for grid in (indices, saliency, edge_map)):
         raise ValueError("Indices, mask, saliency, and edges must share the same grid dimensions")
+    if protect_mask is not None and protect_mask.shape != mask.shape:
+        raise ValueError("Protection mask must match the bead grid dimensions")
 
     height, width = mask.shape
     visited = ~mask
@@ -55,6 +58,8 @@ def cleanup_orphan_beads(
         if len(component) > max_size:
             continue
         cells = tuple(zip(*component))
+        if protect_mask is not None and protect_mask[cells].any():
+            continue
         saliency_values = saliency[cells]
         if saliency_values.max() >= saliency_threshold or edge_map[cells].max() >= edge_threshold:
             continue

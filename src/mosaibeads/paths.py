@@ -18,3 +18,7 @@ def get_data_dir() -> Path:
 
 def get_palettes_dir() -> Path:
     return get_data_dir() / "palettes"
+
+
+def get_models_dir() -> Path:
+    return get_data_dir() / "models"

@@ -1,7 +1,7 @@
 # Third-party notices
 
-The repository's MIT license covers the MOSAIBeads software. The palette data
-and sample images carry the terms described below.
+The repository's MIT license covers the MOSAIBeads software. The palette data,
+model, and sample images carry the terms described below.
 
 ## Palette data
 
@@ -12,6 +12,12 @@ The Perler, Hama, and Artkal data retain the original MIT notice from
 maxcleme/beadcolors. See [palette sources](data/palettes/SOURCES.md) for the
 file-by-file provenance, the license scope for the MARD compilations, and the
 upstream MIT license text.
+
+## Face detection model
+
+`data/models/face_detection_yunet_2023mar.onnx` is the YuNet face detection model
+from [opencv/opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet).
+The model is distributed under the [upstream MIT license](https://github.com/opencv/opencv_zoo/blob/main/models/face_detection_yunet/LICENSE).
 
 ## Benchmark samples
 

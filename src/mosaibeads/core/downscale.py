@@ -151,13 +151,21 @@ def _axis_overlaps(
     return np.minimum(indices, source_size - 1), overlap
 
 
+def pool_mask_any(mask: NDArray[np.bool_], target_h: int, target_w: int) -> NDArray[np.bool_]:
+    """Mark every target cell that shares positive area with a true source pixel."""
+    rows, row_overlap = _axis_overlaps(mask.shape[0], target_h)
+    cols, col_overlap = _axis_overlaps(mask.shape[1], target_w)
+    horizontal = (mask[:, cols] & (col_overlap > 0)).any(axis=-1)
+    return (horizontal[rows] & (row_overlap > 0)[..., None]).any(axis=1)
+
+
 def _blend_dominant_color(
     output: NDArray[np.float32],
     pixels: NDArray[np.uint8],
     lab: NDArray[np.float32],
     weights: NDArray[np.float32],
     total_weight: NDArray[np.float32],
-    strength: float,
+    strength: float | NDArray[np.float32],
 ) -> None:
     # Measure spread around the weighted Lab centroid to find mixed cells.
     safe_weight = np.maximum(total_weight, np.finfo(np.float32).tiny)
@@ -202,6 +210,8 @@ def downscale_content_aware(
     center_bias: float = 0.25,
     slic_strength: float = 0.0,
     edge_crispness: float = 0.0,
+    extra_saliency: NDArray[np.float32] | None = None,
+    landmark_boost: NDArray[np.float32] | None = None,
 ) -> DownscaleResult:
     """Pool each cell with neighborhood DPID weights and optional edge sharpening."""
     src_h, src_w = rgb.shape[:2]
@@ -214,8 +224,13 @@ def downscale_content_aware(
         raise ValueError("DPID exponent and feature weights must be finite and nonnegative")
     if not 0 <= edge_crispness <= 1:
         raise ValueError("Edge crispness must be between 0 and 1")
+    for feature in (extra_saliency, landmark_boost):
+        if feature is not None and feature.shape != mask.shape:
+            raise ValueError("Additional feature maps must match the RGB image dimensions")
 
     saliency = compute_saliency_map(rgb, center_bias=center_bias)
+    if extra_saliency is not None:
+        saliency = np.maximum(saliency, extra_saliency)
     edges, dark_lines = compute_edge_line_map(rgb)
     colors = pre_abstract_slic(rgb, target_h, target_w, strength=slic_strength)
 
@@ -240,15 +255,34 @@ def downscale_content_aware(
     saliency_patches, edge_patches = saliency[patch], edges[patch]
     pooled_saliency = saliency_patches.max(axis=(-2, -1), where=touches_cell, initial=0)
     pooled_edges = edge_patches.max(axis=(-2, -1), where=touches_cell, initial=0)
+
+    exponent = lambda_dpid
+    crispness = edge_crispness
+    landmark_features = None
+    if landmark_boost is not None:
+        landmark_patches = landmark_boost[patch]
+        pooled_landmarks = landmark_patches.max(axis=(-2, -1), where=touches_cell, initial=0)
+        active_cells = pooled_landmarks > 0.25
+        if active_cells.any():
+            active_boost = pooled_landmarks * active_cells
+            exponent = (lambda_dpid + 1.15 * active_boost)[..., None, None]
+            landmark_features = 1.8 * landmark_patches * active_cells[..., None, None]
+            # Let the weighted landmark color compete with the dominant skin tone.
+            crispness = edge_crispness * (1 - 0.35 * active_boost)
+
+    use_dpid = bool(lambda_dpid) or landmark_features is not None
+    use_features = any(parameters) or edge_crispness or use_dpid
     output = guidance
-    if any(parameters) or edge_crispness:
-        if lambda_dpid or edge_crispness:
+    if use_features:
+        if use_dpid or edge_crispness:
             pixel_lab = _to_lab(colors)[patch]
         features = 1 + alpha_sal * saliency_patches + alpha_edge * edge_patches
         if alpha_line:
             features += alpha_line * dark_lines[patch]
+        if landmark_features is not None:
+            features += landmark_features
         weights = foreground_area * features
-        if lambda_dpid:
+        if use_dpid:
             smooth_guidance = cv2.filter2D(guidance, -1, _BINOMIAL_3X3, borderType=cv2.BORDER_REPLICATE)
             delta = pixel_lab - _to_lab(smooth_guidance)[:, :, None, None, :]
             distance = np.sqrt(np.einsum("ijxyc,ijxyc->ijxy", delta, delta))
@@ -259,15 +293,15 @@ def downscale_content_aware(
                 1e-3,
             )
             distance[foreground_area == 0] = 0
-            weights *= distance**lambda_dpid
+            weights *= distance**exponent
         total_weight = weights.sum(axis=(-2, -1))[..., None]
         weighted_rgb = np.einsum(pool, weights, pixels, dtype=np.float32)
         output = np.divide(weighted_rgb, total_weight, out=guidance, where=total_weight > 0)
         if edge_crispness:
-            _blend_dominant_color(output, pixels, pixel_lab, weights, total_weight, edge_crispness)
+            _blend_dominant_color(output, pixels, pixel_lab, weights, total_weight, crispness)
 
     result_rgb = np.rint(output).clip(0, 255).astype(np.uint8)
-    if not (any(parameters) or edge_crispness) and (mask.all() or empty.all()):
+    if not use_features and (mask.all() or empty.all()):
         result_rgb = downscale_box_average(colors, target_h, target_w)
     return DownscaleResult(
         rgb=result_rgb,
