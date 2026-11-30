@@ -25,7 +25,7 @@ The model is distributed under the [upstream MIT license](https://github.com/ope
 | --- | --- | --- |
 | `portrait_astronaut.png` | NASA portrait of Eileen Collins, via scikit-image's `data.astronaut()`. [NASA Great Images source](https://flic.kr/p/r9qvLn) | Public domain |
 | `pet_chelsea.png` | *Chelsea the cat*, photograph by Stefan van der Walt, via scikit-image's `data.chelsea()`. [scikit-image data documentation](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.chelsea) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), public domain dedication |
-| `landscape_moraine.jpg` | Moraine Lake photograph via Wikimedia Commons. [Commons collection](https://commons.wikimedia.org/wiki/Category:Moraine_Lake) | Public domain per the supplied sample provenance |
+| `landscape_moraine.jpg` | Gorgo, *Moraine Lake 17092005*, via Wikimedia Commons (resized). [Source photograph](https://commons.wikimedia.org/wiki/File:Moraine_Lake_17092005.jpg) | Public domain, released by the photographer |
 | `anime_wikipetan.png` | Wikipe-tan face, character artwork by Kasuga, via Wikimedia Commons. [Commons artwork collection](https://commons.wikimedia.org/wiki/Category:Wikipe-tan) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `logo_tux.png` | Tux by Larry Ewing (lewing@isc.tamu.edu) and The GIMP, via Wikimedia Commons. [Commons source](https://commons.wikimedia.org/wiki/File:Tux.png) | Attribution. Credit Larry Ewing and The GIMP when using or modifying the image. |
 
@@ -33,6 +33,12 @@ The two grid parser fixtures in `assets/parser/` were generated for MOSAIBeads
 with the built-in Codex image generation tool. They use original prompts and no
 reference images. The prompt text and measured grid geometry are recorded in
 [the Stage 3 benchmark](benchmarks/STAGE3.md).
+
+The benchmark illustrations resize the credited images above, map pixels to bead
+colors and annotate the results. The comparison plate containing Wikipe-tan is
+available under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+The portable executable includes upstream Python, OpenCV, wheel and frontend
+dependency notices. Its release also provides the notices as a separate ZIP.
 
 ## Optional vision scoring
 

@@ -24,6 +24,7 @@ dependencies = [
 [project.optional-dependencies]
 ai = ["torch", "torchvision", "lpips", "open-clip-torch", "transformers"]
 build = ["pyinstaller"]
+test = ["pytest", "httpx"]
 
 [project.scripts]
 mosaibeads = "mosaibeads.cli:main"
