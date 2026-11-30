@@ -1,17 +1,18 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Download, Eraser, FlaskConical, Grid2X2, Hand, Image, Layers, LoaderCircle, MousePointer2, PaintBucket, Pencil, Pipette, Redo2, Repeat2, ScanLine, Undo2, X } from 'lucide-react'
-import { convertImage, exportPreview, getHealth, getPalette, getPalettes, getSamples, tuneImage } from './api'
+import { Download, Eraser, FileSpreadsheet, FlaskConical, Grid2X2, Hand, Image, Layers, LoaderCircle, MousePointer2, PaintBucket, Pencil, Pipette, Redo2, Repeat2, ScanLine, Undo2, X } from 'lucide-react'
+import { convertImage, downloadBlob, exportPreview, getHealth, getPalette, getPalettes, getSamples, tuneImage } from './api'
 import BeadCanvas, { EmptyCanvas } from './components/BeadCanvas'
 import type { CanvasOptions } from './components/BeadCanvas'
 import ControlSidebar from './components/ControlSidebar'
 import GridWorkspace from './components/GridWorkspace'
 import PaletteSidebar from './components/PaletteSidebar'
+import TransferWorkspace from './components/TransferWorkspace'
 import TunePanel, { scoringLabel } from './components/TunePanel'
 import type { TuningRun } from './components/TunePanel'
 import { countBeads, floodFill, paintCells, replaceColor } from './editorUtils'
 import { measureCraft, measureImage, readReference } from './liveMetrics'
 import { useOriginalImage } from './useOriginalImage'
-import type { BeadCode, BeadGrid, Cell, ConvertConfig, EditorTool, GridGeometry, Health, HoveredBead, ImageSource, Palette, PaletteList, PatternData, Sample, TuningCandidate, VisionEngine, VisionStatus } from './types'
+import type { BeadCode, BeadGrid, Cell, ConvertConfig, EditorTool, GridGeometry, Health, HoveredBead, ImageSource, ImportedPattern, Palette, PaletteList, PatternData, Sample, TuningCandidate, VisionEngine, VisionStatus } from './types'
 
 const DEFAULT_CONFIG: ConvertConfig = {
   palette_id: 'mard-221', mard_kit_size: null, target_width: 48, max_colors: 28, image_type: 'auto',
@@ -28,15 +29,15 @@ const TOOLS = [
 
 interface Document {
   id: number
-  pattern: PatternData
+  pattern: PatternData | ImportedPattern
   palette: Palette
-  source: ImageSource
+  source: ImageSource | null
   config: ConvertConfig
   crop?: GridGeometry
   scoring?: VisionStatus
 }
 
-type Workspace = 'edit' | 'tune' | 'parse'
+type Workspace = 'edit' | 'tune' | 'parse' | 'files'
 
 interface History {
   grid: BeadGrid | null
@@ -177,7 +178,7 @@ export default function App() {
   const active = (brush ? colors.get(brush) : undefined) ?? palette?.colors[0]
   const grid = history.grid
   const stats = useMemo(() => grid ? countBeads(grid, colors) : null, [grid, colors])
-  const { image, unavailable } = useOriginalImage(document?.source, document?.crop)
+  const { image, unavailable } = useOriginalImage(document?.source ?? undefined, document?.crop)
   const reference = useMemo(() => image && document ? readReference(image, document.config.bg_color) : null, [image, document])
   const deferredGrid = useDeferredValue(grid)
   const deferredStats = useDeferredValue(stats)
@@ -186,7 +187,7 @@ export default function App() {
   const metricSnapshot = useDeferredValue(metricInput)
   const metrics = useMemo(() => {
     if (!document || !metricSnapshot || metricSnapshot.grid.length !== document.pattern.height || metricSnapshot.grid[0]?.length !== document.pattern.width) return null
-    if (metricSnapshot.grid === document.pattern.grid_codes) return document.pattern.metrics
+    if (metricSnapshot.grid === document.pattern.grid_codes && document.pattern.metrics) return document.pattern.metrics
     const { grid, stats } = metricSnapshot
     const craft = measureCraft(grid, stats)
     return { ...craft, ...(reference ? measureImage(grid, colors, reference, craft.craftability_score) : null) }
@@ -200,7 +201,7 @@ export default function App() {
     setHovered(col === null || row === null ? null : { col, row, code, name })
   }, [])
 
-  async function installPattern(pattern: PatternData, input: ImageSource, options: ConvertConfig, signal: AbortSignal,
+  async function installPattern(pattern: PatternData | ImportedPattern, input: ImageSource | null, options: ConvertConfig, signal: AbortSignal,
     crop?: GridGeometry, scoring?: VisionStatus) {
     const currentPalette = palette?.id === pattern.palette_id ? palette : await getPalette(pattern.palette_id, null, signal)
     if (signal.aborted) return
@@ -293,6 +294,24 @@ export default function App() {
     }
   }
 
+  async function importExcel(pattern: ImportedPattern, signal: AbortSignal) {
+    convertRequest.current?.abort()
+    setBusy(false)
+    const options = {
+      ...config, palette_id: pattern.palette_id, mard_kit_size: null, include_codes: null, exclude_codes: [],
+      target_width: Math.min(128, Math.max(16, pattern.width)), target_height: null,
+    }
+    await installPattern(pattern, null, options, signal)
+    if (!signal.aborted) {
+      setConfig(options)
+      setSource(null)
+      setSplit(false)
+      setOpacity(0)
+      setProblem('')
+      setWorkspace('edit')
+    }
+  }
+
   async function downloadPng() {
     if (!document || !grid || exporting) return
     const { width, height, palette_id } = document.pattern
@@ -302,12 +321,7 @@ export default function App() {
       const blob = await exportPreview({ width, height, palette_id, grid_codes: grid,
         cell_size: Math.max(1, Math.min(24, Math.floor(8192 / Math.max(width, height)))),
         draw_grid: canvasOptions.grid, draw_codes: canvasOptions.codes, bg_rgb: [248, 250, 252] })
-      const url = URL.createObjectURL(blob)
-      const link = window.document.createElement('a')
-      link.href = url
-      link.download = `mosaibeads-${width}x${height}.png`
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      downloadBlob(blob, `mosaibeads-${width}x${height}.png`)
     } catch (error) {
       setProblem(message(error))
     } finally {
@@ -324,7 +338,7 @@ export default function App() {
         <button type="button" aria-pressed={workspace === 'edit'} onClick={() => setWorkspace('edit')}><Image size={16} /> 图像转图纸</button>
         <button type="button" aria-pressed={workspace === 'tune'} onClick={() => setWorkspace('tune')}><FlaskConical size={15} /> 智能调参</button>
         <button type="button" aria-pressed={workspace === 'parse'} onClick={() => setWorkspace('parse')}><ScanLine size={15} /> AI 图纸解析</button>
-        <span className="future-mode" tabIndex={0} aria-disabled="true" title="第四阶段预览：Excel 导出/导入尚未开放">Excel 导出/导入 <small>阶段 4</small></span>
+        <button type="button" aria-pressed={workspace === 'files'} onClick={() => setWorkspace('files')}><FileSpreadsheet size={15} /> 导出与 Excel</button>
       </nav>
       <button className="button export-button" type="button" disabled={workspace !== 'edit' || !grid || exporting} onClick={() => void downloadPng()}>
         {exporting ? <LoaderCircle size={17} className="spin" /> : <Download size={16} />}
@@ -333,7 +347,10 @@ export default function App() {
     </header>
 
     <main className={`studio-main workspace-${workspace}`}>
-      {workspace === 'parse' ? <GridWorkspace config={config} catalog={catalog} onImport={importGrid} /> : <>
+      {workspace === 'files' ? <TransferWorkspace catalog={catalog} onImport={importExcel} current={document && grid && stats ? {
+        width: document.pattern.width, height: document.pattern.height, palette_id: document.pattern.palette_id, grid_codes: grid,
+        brand: document.pattern.palette_brand, colors: stats.used_color_count, beads: stats.total_beads,
+      } : null} /> : workspace === 'parse' ? <GridWorkspace config={config} catalog={catalog} onImport={importGrid} /> : <>
       <ControlSidebar config={config} catalog={catalog} samples={samples} source={source} busy={workspace === 'tune' ? tuningBusy : busy}
         pendingSettings={workspace === 'edit' && pendingSettings} generateLabel={workspace === 'tune' ? '开始智能调参' : undefined}
         busyLabel={workspace === 'tune' ? '正在智能调参…' : undefined}
@@ -413,7 +430,7 @@ export default function App() {
         <Metric label="综合分" value={evaluated && metrics && 'balanced_score' in metrics ? metrics.balanced_score?.toFixed(1) : undefined} estimate={manuallyEdited} />
       </div></> : <span className="workspace-status">{workspace === 'tune' && run ? scoringLabel(run.result.scoring) : null}</span>}
       {workspace === 'edit' && document && <span className="score-status">
-        {document.crop ? 'AI 图纸解析' : scoringLabel(manuallyEdited ? undefined : document.scoring)}
+        {document.crop ? 'AI 图纸解析' : !document.source ? '来自 Excel' : scoringLabel(manuallyEdited ? undefined : document.scoring)}
       </span>}
       <div className="connection" title={health ? `API v${health.version}` : '等待后端连接'}>
         <span className={health?.status === 'ok' && !offline ? 'online' : ''} />{offline ? '连接失败' : health?.status === 'ok' ? '服务已连接' : '连接中'}

@@ -1,4 +1,4 @@
-import type { ConvertConfig, GridDetection, GridGeometry, GridMode, Health, ImageSource, Palette, PaletteList, PatternData, PreviewRequest, Sample, TuningResult, VisionEngine } from './types'
+import type { ConvertConfig, ExportFormat, ExportOptions, GridDetection, GridGeometry, GridMode, Health, ImageSource, ImportedPattern, Palette, PaletteList, PatternData, PreviewRequest, Sample, TuningResult, VisionEngine } from './types'
 
 async function request(path: string, options?: RequestInit): Promise<Response> {
   const response = await fetch(`/api/${path}`, options)
@@ -72,4 +72,28 @@ export async function exportPreview(preview: PreviewRequest): Promise<Blob> {
     body: JSON.stringify(preview),
   })
   return response.blob()
+}
+
+export async function exportPattern(format: ExportFormat, options: ExportOptions, signal: AbortSignal) {
+  const response = await request(`export/${format}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(options), signal,
+  })
+  const filename = response.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1]
+  return { blob: await response.blob(), filename: filename ?? `mosaibeads.${format}` }
+}
+
+export function importWorkbook(file: File, fallbackPalette: string, signal: AbortSignal) {
+  const body = new FormData()
+  body.set('file', file)
+  if (fallbackPalette) body.set('fallback_palette_id', fallbackPalette)
+  return json<ImportedPattern>('import/xlsx', { method: 'POST', body, signal })
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

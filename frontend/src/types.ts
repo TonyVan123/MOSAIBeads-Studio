@@ -117,6 +117,24 @@ export interface PatternData extends PatternStats {
   metadata: Record<string, unknown>
 }
 
+export type ImportedPattern = Omit<PatternData, 'metrics'> & { metrics: null }
+export type ExportFormat = 'png' | 'pdf' | 'csv' | 'xlsx'
+export type PrintLayout = 'a4' | 'boards'
+export type MajorInterval = 0 | 5 | 10
+
+export interface ExportGrid {
+  width: number
+  height: number
+  palette_id: string
+  grid_codes: BeadGrid
+}
+
+export interface ExportOptions extends ExportGrid {
+  major_every: MajorInterval
+  board_guides: boolean
+  pdf_layout: PrintLayout
+}
+
 export interface VisionStatus {
   requested: VisionEngine
   engine: Exclude<VisionEngine, 'auto'>
