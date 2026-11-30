@@ -127,6 +127,18 @@ def test_content_aware_preserves_a_two_pixel_dark_cross():
     assert result.edge_map[15, 0] > 0.5
 
 
+def test_edge_crispness_removes_gray_halo_at_black_white_boundary():
+    rgb = np.full((40, 40, 3), 255, dtype=np.uint8)
+    rgb[:, :14] = 0
+    mask = np.ones(rgb.shape[:2], dtype=bool)
+    mean = downscale_content_aware(rgb, mask, 4, 4, **BOX_ONLY)
+    crisp = downscale_content_aware(rgb, mask, 4, 4, edge_crispness=0.9, **BOX_ONLY)
+
+    assert (mean.rgb[:, 1] == 153).all()
+    assert (crisp.rgb[:, 1] >= 244).all()
+    np.testing.assert_array_equal(crisp.rgb[:, [0, 2, 3]], mean.rgb[:, [0, 2, 3]])
+
+
 def test_target_sizes_baselines_and_optional_slic():
     assert compute_target_size(100, 200, 40) == (20, 40)
     assert compute_target_size(200, 100, 1) == (8, 4)

@@ -6,6 +6,8 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+_BINOMIAL_3X3 = np.array([[1, 2, 1], [2, 4, 2], [1, 2, 1]], dtype=np.float32) / 16.0
+
 @dataclass
 class DownscaleResult:
     rgb: NDArray[np.uint8]
@@ -97,8 +99,13 @@ def compute_edge_line_map(
     dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0)
     dy = cv2.Sobel(gray, cv2.CV_32F, 0, 1)
     edges = cv2.magnitude(dx, dy)
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
-    lines = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, kernel).astype(np.float32)
+    # Directional closings look for bright flanks across a stroke without
+    # filling in the corners of broad dark shapes.
+    radius = min(4, max(2, round(max(gray.shape) / 256)))
+    kernel = np.ones((1, 2 * radius + 1), dtype=np.uint8)
+    horizontal = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, kernel)
+    vertical = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, kernel.T)
+    lines = cv2.max(horizontal, vertical).astype(np.float32)
     return _normalized(edges, 255.0), _normalized(lines, 64.0)
 
 
@@ -144,6 +151,44 @@ def _axis_overlaps(
     return np.minimum(indices, source_size - 1), overlap
 
 
+def _blend_dominant_color(
+    output: NDArray[np.float32],
+    pixels: NDArray[np.uint8],
+    lab: NDArray[np.float32],
+    weights: NDArray[np.float32],
+    total_weight: NDArray[np.float32],
+    strength: float,
+) -> None:
+    # Measure spread around the weighted Lab centroid to find mixed cells.
+    safe_weight = np.maximum(total_weight, np.finfo(np.float32).tiny)
+    centroid = np.einsum("ijxy,ijxyc->ijc", weights, lab) / safe_weight
+    offsets = lab - centroid[:, :, None, None, :]
+    variance = np.einsum("ijxy,ijxyc,ijxyc->ijc", weights, offsets, offsets) / safe_weight
+    spread = np.sqrt(variance.sum(axis=-1))
+    blend = strength * np.clip((spread - 10.0) / 20.0, 0, 1)
+    mixed = blend > 0
+    if not mixed.any():
+        return
+
+    samples = lab[mixed].reshape(mixed.sum(), -1, 3)
+    cell_weights = weights[mixed].reshape(samples.shape[:2])
+    row = np.arange(len(samples))
+    # The median on the axis with the most separation seeds a real pixel
+    # from the weighted majority, including narrow lines with strong weights.
+    axis = variance[mixed].argmax(axis=1)
+    order = np.argsort(samples[row, :, axis], axis=1)
+    sorted_weights = np.take_along_axis(cell_weights, order, axis=1)
+    cumulative = sorted_weights.cumsum(axis=1)
+    middle = (cumulative >= 0.5 * total_weight[mixed]).argmax(axis=1)
+    seed = samples[row, order[row, middle]]
+    offsets = samples - seed[:, None, :]
+    distance_sq = np.einsum("kxc,kxc->kx", offsets, offsets)
+    mode_weights = cell_weights * np.exp(distance_sq * (-0.5 / 18.0**2))
+    rgb = pixels[mixed].reshape(samples.shape)
+    crisp = np.einsum("kx,kxc->kc", mode_weights, rgb) / mode_weights.sum(axis=1, keepdims=True)
+    output[mixed] += blend[mixed, None] * (crisp - output[mixed])
+
+
 def downscale_content_aware(
     rgb: NDArray[np.uint8],
     mask: NDArray[np.bool_],
@@ -156,8 +201,9 @@ def downscale_content_aware(
     alpha_line: float = 2.0,
     center_bias: float = 0.25,
     slic_strength: float = 0.0,
+    edge_crispness: float = 0.0,
 ) -> DownscaleResult:
-    """Pool each cell with Weber DPID Lab-distance weights and feature boosts."""
+    """Pool each cell with neighborhood DPID weights and optional edge sharpening."""
     src_h, src_w = rgb.shape[:2]
     if min(src_h, src_w, target_h, target_w) <= 0:
         raise ValueError("Source and target dimensions must be positive")
@@ -166,6 +212,8 @@ def downscale_content_aware(
     parameters = (lambda_dpid, alpha_sal, alpha_edge, alpha_line)
     if not np.isfinite(parameters).all() or min(parameters) < 0:
         raise ValueError("DPID exponent and feature weights must be finite and nonnegative")
+    if not 0 <= edge_crispness <= 1:
+        raise ValueError("Edge crispness must be between 0 and 1")
 
     saliency = compute_saliency_map(rgb, center_bias=center_bias)
     edges, dark_lines = compute_edge_line_map(rgb)
@@ -193,13 +241,16 @@ def downscale_content_aware(
     pooled_saliency = saliency_patches.max(axis=(-2, -1), where=touches_cell, initial=0)
     pooled_edges = edge_patches.max(axis=(-2, -1), where=touches_cell, initial=0)
     output = guidance
-    if any(parameters):
+    if any(parameters) or edge_crispness:
+        if lambda_dpid or edge_crispness:
+            pixel_lab = _to_lab(colors)[patch]
         features = 1 + alpha_sal * saliency_patches + alpha_edge * edge_patches
         if alpha_line:
             features += alpha_line * dark_lines[patch]
         weights = foreground_area * features
         if lambda_dpid:
-            delta = _to_lab(colors)[patch] - _to_lab(guidance)[:, :, None, None, :]
+            smooth_guidance = cv2.filter2D(guidance, -1, _BINOMIAL_3X3, borderType=cv2.BORDER_REPLICATE)
+            delta = pixel_lab - _to_lab(smooth_guidance)[:, :, None, None, :]
             distance = np.sqrt(np.einsum("ijxyc,ijxyc->ijxy", delta, delta))
             # Scaling every weight in a cell equally keeps the power well conditioned.
             distance += 1e-3
@@ -212,9 +263,14 @@ def downscale_content_aware(
         total_weight = weights.sum(axis=(-2, -1))[..., None]
         weighted_rgb = np.einsum(pool, weights, pixels, dtype=np.float32)
         output = np.divide(weighted_rgb, total_weight, out=guidance, where=total_weight > 0)
+        if edge_crispness:
+            _blend_dominant_color(output, pixels, pixel_lab, weights, total_weight, edge_crispness)
 
+    result_rgb = np.rint(output).clip(0, 255).astype(np.uint8)
+    if not (any(parameters) or edge_crispness) and (mask.all() or empty.all()):
+        result_rgb = downscale_box_average(colors, target_h, target_w)
     return DownscaleResult(
-        rgb=np.rint(output).clip(0, 255).astype(np.uint8),
+        rgb=result_rgb,
         mask=coverage >= 0.4 * src_h * src_w,
         saliency=pooled_saliency,
         edge_map=pooled_edges,

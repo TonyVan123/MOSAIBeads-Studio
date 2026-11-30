@@ -50,6 +50,7 @@ class ConvertConfig:
     dithering: Dithering | None = None
     dither_strength: float | None = None
     cleanup_strength: float | None = None
+    edge_crispness: float | None = None
 
 
 class PresetParams(TypedDict):
@@ -61,21 +62,28 @@ class PresetParams(TypedDict):
     dithering: Dithering
     dither_strength: float
     cleanup_strength: float
+    edge_crispness: float | None
 
 
 _PRESETS: dict[ImageType, PresetParams] = {
-    "portrait": dict(lambda_dpid=0.9, alpha_sal=1.0, alpha_edge=0.9, alpha_line=1.2,
-                     slic_strength=0.15, dithering="none", dither_strength=0.0, cleanup_strength=0.45),
-    "pet": dict(lambda_dpid=0.95, alpha_sal=1.0, alpha_edge=1.0, alpha_line=1.4,
-                slic_strength=0.15, dithering="none", dither_strength=0.0, cleanup_strength=0.45),
-    "anime": dict(lambda_dpid=1.1, alpha_sal=0.7, alpha_edge=1.3, alpha_line=2.6,
-                  slic_strength=0.0, dithering="none", dither_strength=0.0, cleanup_strength=0.5),
-    "landscape": dict(lambda_dpid=0.75, alpha_sal=0.5, alpha_edge=0.8, alpha_line=0.8,
-                      slic_strength=0.1, dithering="bayer", dither_strength=0.2, cleanup_strength=0.35),
-    "logo": dict(lambda_dpid=1.15, alpha_sal=0.6, alpha_edge=1.5, alpha_line=2.8,
-                 slic_strength=0.0, dithering="none", dither_strength=0.0, cleanup_strength=0.6),
-    "auto": dict(lambda_dpid=0.9, alpha_sal=0.8, alpha_edge=1.0, alpha_line=1.6,
-                 slic_strength=0.1, dithering="none", dither_strength=0.0, cleanup_strength=0.45),
+    "portrait": dict(lambda_dpid=0.45, alpha_sal=0.45, alpha_edge=0.2, alpha_line=0.5,
+                     slic_strength=0.0, edge_crispness=0.25, dithering="none",
+                     dither_strength=0.0, cleanup_strength=0.45),
+    "pet": dict(lambda_dpid=0.45, alpha_sal=0.45, alpha_edge=0.2, alpha_line=0.5,
+                slic_strength=0.0, edge_crispness=0.25, dithering="none",
+                dither_strength=0.0, cleanup_strength=0.45),
+    "anime": dict(lambda_dpid=0.55, alpha_sal=0.35, alpha_edge=0.15, alpha_line=0.85,
+                  slic_strength=0.0, edge_crispness=0.85, dithering="none",
+                  dither_strength=0.0, cleanup_strength=0.45),
+    "landscape": dict(lambda_dpid=0.35, alpha_sal=0.25, alpha_edge=0.15, alpha_line=0.25,
+                      slic_strength=0.0, edge_crispness=0.15, dithering="bayer",
+                      dither_strength=0.12, cleanup_strength=0.35),
+    "logo": dict(lambda_dpid=0.45, alpha_sal=0.25, alpha_edge=0.1, alpha_line=0.6,
+                 slic_strength=0.0, edge_crispness=0.95, dithering="none",
+                 dither_strength=0.0, cleanup_strength=0.50),
+    "auto": dict(lambda_dpid=0.45, alpha_sal=0.4, alpha_edge=0.2, alpha_line=0.6,
+                 slic_strength=0.0, edge_crispness=0.4, dithering="none",
+                 dither_strength=0.0, cleanup_strength=0.45),
 }
 
 
@@ -175,7 +183,7 @@ def convert_image(source: ImageSource, config: ConvertConfig | None = None) -> B
         rgb, mask, target_h, target_w,
         lambda_dpid=params["lambda_dpid"], alpha_sal=params["alpha_sal"],
         alpha_edge=params["alpha_edge"], alpha_line=params["alpha_line"],
-        slic_strength=params["slic_strength"],
+        slic_strength=params["slic_strength"], edge_crispness=params["edge_crispness"] or 0.0,
     )
     palette = (
         load_palette(config.palette_id)
