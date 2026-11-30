@@ -22,3 +22,11 @@ def get_palettes_dir() -> Path:
 
 def get_models_dir() -> Path:
     return get_data_dir() / "models"
+
+
+def get_frontend_dist_dir() -> Path:
+    return get_project_root() / "frontend" / "dist"
+
+
+def get_samples_dir() -> Path:
+    return get_project_root() / "assets" / "samples"
